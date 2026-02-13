@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session 3: Multiple Regression Tools | BDDM Course</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="font-bold text-gray-800">Session 3 Tools</span>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <a href="index.html" class="px-3 py-1 rounded-full bg-blue-600 text-white font-medium">Home</a>
+          <a href="confounding-reveal.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Confounding</a>
+          <a href="ovb-explorer.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">OVB Explorer</a>
+          <a href="multicollinearity.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Multicollinearity</a>
+          <a href="adjusted-r2.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Adjusted R&sup2;</a>
+          <a href="ceteris-paribus.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Ceteris Paribus</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto p-6">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm p-8 mb-8">
+      <h1 class="text-3xl font-bold text-gray-800 mb-3">Multiple Regression Interactive Tools</h1>
+      <p class="text-lg text-gray-600 mb-4">Session 3: Multiple Regression</p>
+      <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
+        <p class="text-blue-800"><strong>Scenario:</strong> Hotel Athena Palace, a city hotel in Athens, Greece. You're analyzing 300 bookings to understand what drives the Average Daily Rate (ADR). Each tool below explores a key concept in multiple regression using this real-world dataset.</p>
+      </div>
+    </div>
+
+    <!-- Tool Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <!-- Tool 1: Confounding Reveal -->
+      <a href="confounding-reveal.html" class="block bg-white rounded-lg shadow-sm hover:shadow-md transition p-6 border-t-4 border-red-500">
+        <div class="text-2xl mb-3">1</div>
+        <h2 class="text-xl font-bold text-gray-800 mb-2">The Confounding Reveal</h2>
+        <p class="text-sm text-gray-500 mb-3">Simpson's Paradox &bull; Visual Reveal</p>
+        <p class="text-gray-600 mb-4">Do OTA guests really pay more than Direct bookers? Click to reveal how season confounds the picture — a classic case of Simpson's Paradox.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded">Simpson's Paradox</span>
+          <span class="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded">Confounding</span>
+          <span class="text-xs bg-red-50 text-red-700 px-2 py-0.5 rounded">Aggregation Bias</span>
+        </div>
+      </a>
+
+      <!-- Tool 2: OVB Explorer -->
+      <a href="ovb-explorer.html" class="block bg-white rounded-lg shadow-sm hover:shadow-md transition p-6 border-t-4 border-orange-500">
+        <div class="text-2xl mb-3">2</div>
+        <h2 class="text-xl font-bold text-gray-800 mb-2">Omitted Variable Bias Explorer</h2>
+        <p class="text-sm text-gray-500 mb-3">Control Variables &bull; Coefficient Reversal</p>
+        <p class="text-gray-600 mb-4">Toggle predictors on and off to watch the OTA coefficient flip sign. See exactly how adding control variables eliminates omitted variable bias.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="text-xs bg-orange-50 text-orange-700 px-2 py-0.5 rounded">OVB</span>
+          <span class="text-xs bg-orange-50 text-orange-700 px-2 py-0.5 rounded">Ceteris Paribus</span>
+          <span class="text-xs bg-orange-50 text-orange-700 px-2 py-0.5 rounded">Dummy Variables</span>
+        </div>
+      </a>
+
+      <!-- Tool 3: Multicollinearity -->
+      <a href="multicollinearity.html" class="block bg-white rounded-lg shadow-sm hover:shadow-md transition p-6 border-t-4 border-yellow-500">
+        <div class="text-2xl mb-3">3</div>
+        <h2 class="text-xl font-bold text-gray-800 mb-2">Multicollinearity Explorer</h2>
+        <p class="text-sm text-gray-500 mb-3">VIF &bull; Coefficient Instability</p>
+        <p class="text-gray-600 mb-4">When room type and review score are both in the model, standard errors explode. Adjust correlation strength and compare models to understand why.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="text-xs bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded">Multicollinearity</span>
+          <span class="text-xs bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded">VIF</span>
+          <span class="text-xs bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded">Standard Error</span>
+        </div>
+      </a>
+
+      <!-- Tool 4: Adjusted R² -->
+      <a href="adjusted-r2.html" class="block bg-white rounded-lg shadow-sm hover:shadow-md transition p-6 border-t-4 border-green-500">
+        <div class="text-2xl mb-3">4</div>
+        <h2 class="text-xl font-bold text-gray-800 mb-2">Adjusted R&sup2; vs R&sup2; Explorer</h2>
+        <p class="text-sm text-gray-500 mb-3">Overfitting &bull; Model Parsimony</p>
+        <p class="text-gray-600 mb-4">R&sup2; always goes up when you add variables — even useless ones. Watch Adjusted R&sup2; penalize complexity and sometimes drop when you add noise.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded">R-squared</span>
+          <span class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded">Overfitting</span>
+          <span class="text-xs bg-green-50 text-green-700 px-2 py-0.5 rounded">Parsimony</span>
+        </div>
+      </a>
+
+      <!-- Tool 5: Ceteris Paribus -->
+      <a href="ceteris-paribus.html" class="block bg-white rounded-lg shadow-sm hover:shadow-md transition p-6 border-t-4 border-purple-500">
+        <div class="text-2xl mb-3">5</div>
+        <h2 class="text-xl font-bold text-gray-800 mb-2">Ceteris Paribus Calculator</h2>
+        <p class="text-sm text-gray-500 mb-3">Partial Effects &bull; Waterfall Chart</p>
+        <p class="text-gray-600 mb-4">"All else being equal" — change one input at a time and see exactly which component of the predicted ADR moves. The waterfall chart makes it visceral.</p>
+        <div class="flex flex-wrap gap-1">
+          <span class="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded">Ceteris Paribus</span>
+          <span class="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded">Partial Effect</span>
+          <span class="text-xs bg-purple-50 text-purple-700 px-2 py-0.5 rounded">Prediction</span>
+        </div>
+      </a>
+
+      <!-- Dataset Info Card -->
+      <div class="bg-gray-50 rounded-lg shadow-sm p-6 border-t-4 border-gray-400">
+        <div class="text-2xl mb-3 text-gray-400">i</div>
+        <h2 class="text-xl font-bold text-gray-800 mb-2">About the Dataset</h2>
+        <p class="text-sm text-gray-500 mb-3">Hotel Athena Palace &bull; Athens, Greece</p>
+        <ul class="text-gray-600 text-sm space-y-1">
+          <li><strong>300</strong> booking records</li>
+          <li><strong>Target:</strong> ADR (Average Daily Rate in &euro;)</li>
+          <li><strong>Predictors:</strong> season, channel, room type, meal plan, lead time, nights, repeat guest, review score, and more</li>
+          <li><strong>Key feature:</strong> OTA bookings are concentrated in Peak season, creating a natural confound</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="mt-8 text-center text-sm text-gray-400">
+      BDDM Course &mdash; Session 3: Multiple Regression &mdash; 12 Feb 2026
+    </div>
+  </div>
+</body>
+</html>

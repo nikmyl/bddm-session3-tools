@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ceteris Paribus Calculator | BDDM Session 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <script src="js/data.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="font-bold text-gray-800">Session 3 Tools</span>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <a href="index.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Home</a>
+          <a href="confounding-reveal.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Confounding</a>
+          <a href="ovb-explorer.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">OVB Explorer</a>
+          <a href="multicollinearity.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Multicollinearity</a>
+          <a href="adjusted-r2.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Adjusted R&sup2;</a>
+          <a href="ceteris-paribus.html" class="px-3 py-1 rounded-full bg-purple-600 text-white font-medium">Ceteris Paribus</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto p-4">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm p-4 mb-4">
+      <h1 class="text-2xl font-bold text-gray-800 mb-1">Ceteris Paribus Calculator</h1>
+      <p class="text-gray-600">Change ONE input at a time. Watch exactly which component of the predicted ADR changes &mdash; and by how much. <strong>That</strong> is what a regression coefficient measures.</p>
+    </div>
+
+    <!-- Activity Box -->
+    <div class="bg-purple-50 border-2 border-purple-300 rounded-lg shadow-md p-5 mb-4">
+      <h2 class="text-lg font-bold text-purple-800 mb-3 flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-purple-600 text-white text-sm font-bold flex-shrink-0">!</span>
+        Activity: Explore Ceteris Paribus
+      </h2>
+      <div class="space-y-2 text-sm text-purple-900">
+        <p><strong class="text-purple-700">Step 1</strong> &mdash; The default profile is a <em>Standard</em> room, <em>Low</em> season, <em>Direct</em> booking. Look at the predicted ADR on the right: it should be close to <strong>&euro;85</strong>.</p>
+        <p><strong class="text-purple-700">Step 2</strong> &mdash; Change <strong>ONLY</strong> the Season from <em>Low</em> to <em>Peak</em>. Watch the waterfall chart: only the Season bar changes (<strong>+&euro;78</strong>). Everything else stays the same. <strong>That&rsquo;s ceteris paribus!</strong></p>
+        <p><strong class="text-purple-700">Step 3</strong> &mdash; Now change <strong>ONLY</strong> the Room Type from <em>Standard</em> to <em>Suite</em>. The base bar jumps from &euro;88 to &euro;268 (<strong>+&euro;180</strong>).</p>
+        <p><strong class="text-purple-700">Step 4</strong> &mdash; Try the &ldquo;Peak OTA Tourist&rdquo; preset and compare it with &ldquo;Corporate Guest.&rdquo; Which components differ?</p>
+        <p><strong class="text-purple-700">Step 5</strong> &mdash; Turn on <em>Compare Mode</em> to see two profiles side by side.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- LEFT PANEL: Controls -->
+      <div class="lg:col-span-3 space-y-3">
+        <!-- Room Type -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Room Type <span id="roomContrib" class="text-purple-600 float-right font-mono"></span></h3>
+          <div class="grid grid-cols-2 gap-2" id="roomBtns">
+            <button data-val="Standard" class="ctrl-btn room-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Standard<br><span class="text-gray-400">&euro;88</span></button>
+            <button data-val="Superior" class="ctrl-btn room-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Superior<br><span class="text-gray-400">&euro;128</span></button>
+            <button data-val="Deluxe" class="ctrl-btn room-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Deluxe<br><span class="text-gray-400">&euro;178</span></button>
+            <button data-val="Suite" class="ctrl-btn room-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Suite<br><span class="text-gray-400">&euro;268</span></button>
+          </div>
+        </div>
+
+        <!-- Season -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Season <span id="seasonContrib" class="text-purple-600 float-right font-mono"></span></h3>
+          <div class="grid grid-cols-3 gap-2" id="seasonBtns">
+            <button data-val="Peak" class="ctrl-btn season-btn text-xs py-2 px-1 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Peak<br><span class="text-gray-400">+&euro;78</span></button>
+            <button data-val="Shoulder" class="ctrl-btn season-btn text-xs py-2 px-1 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Shoulder<br><span class="text-gray-400">+&euro;20</span></button>
+            <button data-val="Low" class="ctrl-btn season-btn text-xs py-2 px-1 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Low<br><span class="text-gray-400">&euro;0</span></button>
+          </div>
+        </div>
+
+        <!-- Channel -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Channel <span id="channelContrib" class="text-purple-600 float-right font-mono"></span></h3>
+          <div class="grid grid-cols-2 gap-2" id="channelBtns">
+            <button data-val="Direct" class="ctrl-btn channel-btn text-xs py-2 px-1 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Direct<br><span class="text-gray-400">&euro;0</span></button>
+            <button data-val="OTA" class="ctrl-btn channel-btn text-xs py-2 px-1 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">OTA<br><span class="text-gray-400">&minus;&euro;3</span></button>
+            <button data-val="Travel Agent" class="ctrl-btn channel-btn text-xs py-2 px-1 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Travel Ag.<br><span class="text-gray-400">&minus;&euro;5</span></button>
+            <button data-val="Corporate" class="ctrl-btn channel-btn text-xs py-2 px-1 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">Corporate<br><span class="text-gray-400">&minus;&euro;18</span></button>
+          </div>
+        </div>
+
+        <!-- Meal Plan -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Meal Plan <span id="mealContrib" class="text-purple-600 float-right font-mono"></span></h3>
+          <div class="grid grid-cols-2 gap-2" id="mealBtns">
+            <button data-val="RO" class="ctrl-btn meal-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">RO<br><span class="text-gray-400">&euro;0</span></button>
+            <button data-val="BB" class="ctrl-btn meal-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">BB<br><span class="text-gray-400">+&euro;12</span></button>
+            <button data-val="HB" class="ctrl-btn meal-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">HB<br><span class="text-gray-400">+&euro;28</span></button>
+            <button data-val="FB" class="ctrl-btn meal-btn text-xs py-2 px-2 rounded border-2 border-gray-200 hover:border-purple-400 transition font-medium">FB<br><span class="text-gray-400">+&euro;45</span></button>
+          </div>
+        </div>
+
+        <!-- Lead Time -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Lead Time <span id="leadContrib" class="text-purple-600 float-right font-mono"></span></h3>
+          <div class="flex items-center gap-2">
+            <input type="range" id="leadSlider" min="0" max="200" value="30" class="flex-1 slider-purple">
+            <span id="leadVal" class="text-sm font-mono w-16 text-right">30 days</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">&minus;&euro;0.08 per day</p>
+        </div>
+
+        <!-- Nights -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Nights <span id="nightsContrib" class="text-purple-600 float-right font-mono"></span></h3>
+          <div class="flex items-center gap-2">
+            <input type="range" id="nightsSlider" min="1" max="14" value="3" class="flex-1 slider-purple">
+            <span id="nightsVal" class="text-sm font-mono w-16 text-right">3 nights</span>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">5+ nights: &minus;&euro;10 | 8+ nights: &minus;&euro;20</p>
+        </div>
+
+        <!-- Repeat Guest -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Repeat Guest <span id="repeatContrib" class="text-purple-600 float-right font-mono"></span></h3>
+          <label class="flex items-center gap-3 cursor-pointer">
+            <div class="ios-toggle">
+              <input type="checkbox" id="repeatToggle">
+              <span class="ios-toggle-slider"></span>
+            </div>
+            <span class="text-sm text-gray-600" id="repeatLabel">No (&euro;0)</span>
+          </label>
+        </div>
+
+        <!-- Presets -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Business Presets</h3>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="applyPreset('budget')" class="preset-btn text-xs bg-blue-50 hover:bg-blue-100 text-blue-800 py-2.5 px-3 rounded-lg transition text-left border border-blue-200">
+              <span class="font-semibold">Budget Direct Traveler</span>
+              <span class="block text-blue-500 mt-0.5">Standard, Low, Direct, RO, 120 days, 2 nights</span>
+            </button>
+            <button onclick="applyPreset('peak_ota')" class="preset-btn text-xs bg-red-50 hover:bg-red-100 text-red-800 py-2.5 px-3 rounded-lg transition text-left border border-red-200">
+              <span class="font-semibold">Peak OTA Tourist</span>
+              <span class="block text-red-500 mt-0.5">Superior, Peak, OTA, BB, 45 days, 4 nights</span>
+            </button>
+            <button onclick="applyPreset('corporate')" class="preset-btn text-xs bg-gray-50 hover:bg-gray-200 text-gray-800 py-2.5 px-3 rounded-lg transition text-left border border-gray-300">
+              <span class="font-semibold">Corporate Guest</span>
+              <span class="block text-gray-500 mt-0.5">Standard, Shoulder, Corporate, BB, 14 days, 3 nights</span>
+            </button>
+            <button onclick="applyPreset('luxury')" class="preset-btn text-xs bg-purple-50 hover:bg-purple-100 text-purple-800 py-2.5 px-3 rounded-lg transition text-left border border-purple-200">
+              <span class="font-semibold">Luxury Peak Suite</span>
+              <span class="block text-purple-500 mt-0.5">Suite, Peak, Direct, FB, 60 days, 7 nights, repeat</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Compare Mode -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Compare Mode</h3>
+          <label class="flex items-center gap-3 cursor-pointer">
+            <div class="ios-toggle">
+              <input type="checkbox" id="compareToggle">
+              <span class="ios-toggle-slider"></span>
+            </div>
+            <span class="text-sm text-gray-600">Side-by-side comparison</span>
+          </label>
+          <div id="compareInfo" class="hidden mt-3 p-3 bg-purple-50 rounded-lg border border-purple-200">
+            <p class="text-xs text-purple-700 mb-2">Current settings = <strong>Profile A</strong>. Click below to save the current settings as <strong>Profile B</strong>, then change the inputs to see how two profiles compare.</p>
+            <button onclick="saveProfileB()" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-2 px-3 rounded-lg transition text-xs font-semibold shadow-sm">Save Current as Profile B</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER PANEL: Waterfall Chart -->
+      <div class="lg:col-span-5">
+        <div class="bg-white rounded-lg shadow-sm p-4 h-full flex flex-col">
+          <h2 class="text-lg font-semibold text-gray-800 mb-3">ADR Waterfall Breakdown</h2>
+          <div class="relative flex-1" style="min-height: 420px;">
+            <canvas id="waterfallChart"></canvas>
+          </div>
+          <div id="compareChartContainer" class="hidden mt-4">
+            <h3 class="text-sm font-semibold text-gray-700 mb-2">Profile B</h3>
+            <div class="relative" style="height: 300px;">
+              <canvas id="waterfallChartB"></canvas>
+            </div>
+          </div>
+
+          <!-- Change callout - prominent -->
+          <div id="changeCallout" class="hidden mt-4 p-4 rounded-xl border-2 border-yellow-400 bg-yellow-50 shadow-md change-callout-animate">
+            <p class="text-base font-semibold text-yellow-900" id="changeText"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: Results -->
+      <div class="lg:col-span-4 space-y-4">
+        <!-- Predicted ADR - Large Purple Card -->
+        <div class="adr-card rounded-xl shadow-lg p-6 text-center">
+          <p class="text-sm text-purple-200 mb-1 font-medium tracking-wide uppercase">Predicted ADR</p>
+          <p class="text-5xl font-extrabold text-white" id="predictedADR" style="font-size: 48px; line-height: 1.1;">&euro;0.00</p>
+          <div id="compareResult" class="hidden mt-4 pt-4 border-t border-purple-400/40">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div>
+                <p class="text-xs text-purple-200">Profile A</p>
+                <p class="text-xl font-bold text-white" id="adrA"></p>
+              </div>
+              <div>
+                <p class="text-xs text-purple-200">Difference</p>
+                <p class="text-xl font-bold" id="adrDiff"></p>
+              </div>
+              <div>
+                <p class="text-xs text-purple-200">Profile B</p>
+                <p class="text-xl font-bold text-blue-200" id="adrB"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ceteris Paribus Explanation - ABOVE table, prominent -->
+        <div class="cp-explanation rounded-xl shadow-sm p-5">
+          <h3 class="text-base font-bold text-purple-900 mb-2">What is Ceteris Paribus?</h3>
+          <p class="text-sm text-purple-800 mb-2 leading-relaxed"><em>Ceteris paribus</em> is Latin for <strong>&ldquo;all other things being equal.&rdquo;</strong> It means examining the effect of <strong>ONE</strong> variable while holding everything else constant.</p>
+          <p class="text-sm text-purple-800 mb-2 leading-relaxed">In regression, each coefficient tells you: <em>&ldquo;If this variable increases by one unit, and nothing else changes, how much does the predicted outcome change?&rdquo;</em></p>
+          <p class="text-sm text-purple-800 leading-relaxed">Try it: change <strong>ONE</strong> input on the left. The highlighted bar in the waterfall chart shows the <strong>partial effect</strong> of that single change &mdash; exactly what a regression coefficient measures.</p>
+        </div>
+
+        <!-- Breakdown Table -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">ADR Breakdown</h3>
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-gray-500 border-b">
+                <th class="text-left py-1">Component</th>
+                <th class="text-left py-1">Selection</th>
+                <th class="text-right py-1">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="breakdownBody"></tbody>
+            <tfoot>
+              <tr class="border-t-2 border-gray-300 font-bold">
+                <td class="py-2">Total</td>
+                <td></td>
+                <td class="text-right" id="breakdownTotal"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- Dynamic Tip - more visible -->
+        <div class="tip-box rounded-lg shadow-sm p-4 border-l-4 border-purple-400" id="tipBox">
+          <h3 class="text-sm font-bold text-purple-700 mb-1">Did you know?</h3>
+          <p class="text-sm text-gray-700 leading-relaxed" id="tipText">Select a profile to see contextual insights about your booking configuration.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Active control button */
+    .ctrl-btn.active {
+      border-color: #7c3aed;
+      background-color: #f5f3ff;
+      color: #7c3aed;
+    }
+
+    /* iOS-style toggle */
+    .ios-toggle {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .ios-toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+    .ios-toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #d1d5db;
+      border-radius: 28px;
+      transition: background-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .ios-toggle-slider::before {
+      content: "";
+      position: absolute;
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: transform 0.3s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    .ios-toggle input:checked + .ios-toggle-slider {
+      background-color: #7c3aed;
+      box-shadow: 0 0 8px rgba(124, 58, 237, 0.3);
+    }
+    .ios-toggle input:checked + .ios-toggle-slider::before {
+      transform: translateX(20px);
+    }
+    .ios-toggle input:focus + .ios-toggle-slider {
+      box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.15);
+    }
+
+    /* ADR Card */
+    .adr-card {
+      background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+    }
+
+    /* ADR flash animation */
+    @keyframes adr-flash {
+      0% { transform: scale(1); }
+      30% { transform: scale(1.12); color: #fbbf24; }
+      100% { transform: scale(1); }
+    }
+    .adr-flash {
+      animation: adr-flash 0.5s ease-out;
+    }
+
+    /* Ceteris Paribus explanation */
+    .cp-explanation {
+      background: linear-gradient(135deg, #ede9fe 0%, #ddd6fe 100%);
+      border: 1px solid #c4b5fd;
+    }
+
+    /* Tip box */
+    .tip-box {
+      background-color: #faf5ff;
+    }
+
+    /* Change callout animation */
+    @keyframes callout-pop {
+      0% { transform: scale(0.95); opacity: 0.5; }
+      50% { transform: scale(1.02); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .change-callout-animate {
+      animation: callout-pop 0.35s ease-out;
+    }
+
+    /* Pulsing glow for changed bar annotation */
+    @keyframes pulse-glow-strong {
+      0%, 100% { opacity: 0.9; text-shadow: 0 0 8px rgba(234, 179, 8, 0.5); }
+      50% { opacity: 1; text-shadow: 0 0 20px rgba(234, 179, 8, 0.9), 0 0 40px rgba(234, 179, 8, 0.4); }
+    }
+
+    /* Slider styling */
+    .slider-purple {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 3px;
+      background: #e5e7eb;
+      outline: none;
+    }
+    .slider-purple::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #7c3aed;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(124, 58, 237, 0.4);
+    }
+    .slider-purple::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #7c3aed;
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 1px 4px rgba(124, 58, 237, 0.4);
+    }
+
+    /* Preset button hover */
+    .preset-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .preset-btn {
+      transition: all 0.2s ease;
+    }
+
+    /* Highlight row in breakdown table */
+    .row-highlight {
+      background-color: #fef9c3;
+      animation: row-flash 1s ease-out;
+    }
+    @keyframes row-flash {
+      0% { background-color: #fde047; }
+      100% { background-color: #fef9c3; }
+    }
+  </style>
+
+  <script>
+    // Register datalabels plugin
+    Chart.register(ChartDataLabels);
+
+    // State
+    let profile = {
+      room_type: 'Standard', season: 'Low', booking_channel: 'Direct',
+      meal_plan: 'RO', lead_time: 30, nights: 3, is_repeat_guest: 0
+    };
+    let prevProfile = {...profile};
+    let profileB = null;
+    let waterfallChart = null;
+    let waterfallChartB = null;
+    let lastChangedComponent = null;
+
+    // Initialize buttons
+    function initButtons() {
+      document.querySelectorAll('.room-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          prevProfile = {...profile};
+          profile.room_type = btn.dataset.val;
+          document.querySelectorAll('.room-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          update('Room Type');
+        });
+      });
+      document.querySelectorAll('.season-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          prevProfile = {...profile};
+          profile.season = btn.dataset.val;
+          document.querySelectorAll('.season-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          update('Season');
+        });
+      });
+      document.querySelectorAll('.channel-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          prevProfile = {...profile};
+          profile.booking_channel = btn.dataset.val;
+          document.querySelectorAll('.channel-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          update('Channel');
+        });
+      });
+      document.querySelectorAll('.meal-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          prevProfile = {...profile};
+          profile.meal_plan = btn.dataset.val;
+          document.querySelectorAll('.meal-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          update('Meal Plan');
+        });
+      });
+
+      // Sliders
+      document.getElementById('leadSlider').addEventListener('input', e => {
+        prevProfile = {...profile};
+        profile.lead_time = parseInt(e.target.value);
+        document.getElementById('leadVal').textContent = profile.lead_time + ' days';
+        update('Lead Time');
+      });
+      document.getElementById('nightsSlider').addEventListener('input', e => {
+        prevProfile = {...profile};
+        profile.nights = parseInt(e.target.value);
+        document.getElementById('nightsVal').textContent = profile.nights + ' night' + (profile.nights > 1 ? 's' : '');
+        update('Nights');
+      });
+      document.getElementById('repeatToggle').addEventListener('change', e => {
+        prevProfile = {...profile};
+        profile.is_repeat_guest = e.target.checked ? 1 : 0;
+        document.getElementById('repeatLabel').textContent = e.target.checked ? 'Yes (\u20138\u20AC)' : 'No (\u20AC0)';
+        update('Repeat Guest');
+      });
+
+      // Compare toggle
+      document.getElementById('compareToggle').addEventListener('change', e => {
+        const on = e.target.checked;
+        document.getElementById('compareInfo').classList.toggle('hidden', !on);
+        document.getElementById('compareResult').classList.toggle('hidden', !on);
+        document.getElementById('compareChartContainer').classList.toggle('hidden', !on);
+        if (on && !profileB) profileB = {...profile};
+        update();
+      });
+
+      // Set initial active buttons
+      selectButton('.room-btn', 'Standard');
+      selectButton('.season-btn', 'Low');
+      selectButton('.channel-btn', 'Direct');
+      selectButton('.meal-btn', 'RO');
+    }
+
+    function selectButton(selector, val) {
+      document.querySelectorAll(selector).forEach(b => {
+        b.classList.toggle('active', b.dataset.val === val);
+      });
+    }
+
+    // Compute breakdown
+    function getBreakdown(p) {
+      const components = [];
+      components.push({name: 'Base (Room)', selection: p.room_type, amount: DGP.base_rates[p.room_type]});
+      components.push({name: 'Season', selection: p.season, amount: DGP.season_premiums[p.season]});
+      components.push({name: 'Channel', selection: p.booking_channel, amount: DGP.channel_adjustments[p.booking_channel]});
+      components.push({name: 'Meal Plan', selection: p.meal_plan, amount: DGP.meal_supplements[p.meal_plan]});
+      const leadAmt = DGP.lead_time_coeff * p.lead_time;
+      components.push({name: 'Lead Time', selection: p.lead_time + ' days', amount: parseFloat(leadAmt.toFixed(2))});
+      let nightsAmt = 0;
+      if (p.nights >= 8) nightsAmt = DGP.nights_discount_8;
+      else if (p.nights >= 5) nightsAmt = DGP.nights_discount_5;
+      components.push({name: 'Nights Disc.', selection: p.nights + ' nights', amount: nightsAmt});
+      const repeatAmt = p.is_repeat_guest ? DGP.repeat_guest_discount : 0;
+      components.push({name: 'Repeat Guest', selection: p.is_repeat_guest ? 'Yes' : 'No', amount: repeatAmt});
+      const total = components.reduce((s, c) => s + c.amount, 0);
+      return {components, total};
+    }
+
+    // Map changed component label to breakdown component name prefix
+    function isChangedComponent(componentName, changedLabel) {
+      if (!changedLabel) return false;
+      const map = {
+        'Room Type': 'Base',
+        'Season': 'Season',
+        'Channel': 'Channel',
+        'Meal Plan': 'Meal',
+        'Lead Time': 'Lead',
+        'Nights': 'Nights',
+        'Repeat Guest': 'Repeat'
+      };
+      const prefix = map[changedLabel];
+      return prefix && componentName.startsWith(prefix);
+    }
+
+    // Get the detail of what changed for callout
+    function getChangeDetail(changedComponent) {
+      if (!changedComponent || changedComponent === 'Preset') return null;
+      const prevBd = getBreakdown(prevProfile);
+      const bd = getBreakdown(profile);
+
+      for (let i = 0; i < bd.components.length; i++) {
+        if (isChangedComponent(bd.components[i].name, changedComponent)) {
+          const diff = bd.components[i].amount - prevBd.components[i].amount;
+          if (Math.abs(diff) > 0.001) {
+            const unchangedCount = bd.components.length - 1;
+            return {
+              component: changedComponent,
+              from: prevBd.components[i].selection,
+              to: bd.components[i].selection,
+              diff: diff,
+              unchangedCount: unchangedCount
+            };
+          }
+        }
+      }
+      return null;
+    }
+
+    // Update everything
+    function update(changedComponent) {
+      const bd = getBreakdown(profile);
+      if (changedComponent) lastChangedComponent = changedComponent;
+
+      // Contribution displays
+      document.getElementById('roomContrib').textContent = '\u20AC' + DGP.base_rates[profile.room_type];
+      const sp = DGP.season_premiums[profile.season];
+      document.getElementById('seasonContrib').textContent = (sp >= 0 ? '+' : '') + '\u20AC' + sp;
+      const ca = DGP.channel_adjustments[profile.booking_channel];
+      document.getElementById('channelContrib').textContent = (ca >= 0 ? '+' : '') + '\u20AC' + ca;
+      const ms = DGP.meal_supplements[profile.meal_plan];
+      document.getElementById('mealContrib').textContent = (ms >= 0 ? '+' : '') + '\u20AC' + ms;
+      const la = DGP.lead_time_coeff * profile.lead_time;
+      document.getElementById('leadContrib').textContent = (la >= 0 ? '+' : '') + '\u20AC' + la.toFixed(2);
+      let na = 0;
+      if (profile.nights >= 8) na = DGP.nights_discount_8;
+      else if (profile.nights >= 5) na = DGP.nights_discount_5;
+      document.getElementById('nightsContrib').textContent = (na >= 0 ? '+' : '') + '\u20AC' + na;
+      const ra = profile.is_repeat_guest ? DGP.repeat_guest_discount : 0;
+      document.getElementById('repeatContrib').textContent = (ra >= 0 ? '+' : '') + '\u20AC' + ra;
+
+      // Predicted ADR with flash animation
+      const adrEl = document.getElementById('predictedADR');
+      const oldText = adrEl.textContent;
+      const newText = '\u20AC' + bd.total.toFixed(2);
+      adrEl.textContent = newText;
+      if (oldText !== newText && changedComponent) {
+        adrEl.classList.remove('adr-flash');
+        void adrEl.offsetWidth; // force reflow
+        adrEl.classList.add('adr-flash');
+      }
+
+      // Breakdown table
+      const prevBd = getBreakdown(prevProfile);
+      let html = '';
+      bd.components.forEach((c, i) => {
+        const changed = isChangedComponent(c.name, changedComponent);
+        const cls = changed ? 'row-highlight' : '';
+        const sign = c.amount >= 0 ? '+' : '';
+        const amtStr = c.name === 'Base (Room)' ? '\u20AC' + c.amount.toFixed(2) : sign + '\u20AC' + c.amount.toFixed(2);
+        const changeArrow = changed ? ' <span class="text-yellow-600 font-bold">\u2190 changed</span>' : '';
+        html += `<tr class="${cls}"><td class="py-1.5">${c.name}${changeArrow}</td><td class="py-1.5 text-gray-500">${c.selection}</td><td class="py-1.5 text-right font-mono ${c.amount < 0 ? 'text-red-600' : c.amount > 0 ? 'text-green-600' : 'text-gray-400'}">${amtStr}</td></tr>`;
+      });
+      document.getElementById('breakdownBody').innerHTML = html;
+      document.getElementById('breakdownTotal').textContent = '\u20AC' + bd.total.toFixed(2);
+
+      // Change callout - prominent
+      const detail = getChangeDetail(changedComponent);
+      const calloutEl = document.getElementById('changeCallout');
+      if (detail) {
+        calloutEl.classList.remove('hidden');
+        // Re-trigger animation
+        calloutEl.classList.remove('change-callout-animate');
+        void calloutEl.offsetWidth;
+        calloutEl.classList.add('change-callout-animate');
+
+        const sign = detail.diff > 0 ? '+' : '';
+        document.getElementById('changeText').innerHTML =
+          `You changed <strong>${detail.component}</strong> from <strong>${detail.from}</strong> \u2192 <strong>${detail.to}</strong>. ` +
+          `This added <strong>${sign}\u20AC${detail.diff.toFixed(2)}</strong> to the ADR. ` +
+          `All other <strong>${detail.unchangedCount} components</strong> stayed exactly the same. ` +
+          `This is what <em>&ldquo;holding other variables constant&rdquo;</em> means.`;
+      } else if (changedComponent === 'Preset') {
+        // For presets, show a general message
+        const prevTotal = prevBd.total;
+        const diff = bd.total - prevTotal;
+        if (Math.abs(diff) > 0.001) {
+          calloutEl.classList.remove('hidden');
+          calloutEl.classList.remove('change-callout-animate');
+          void calloutEl.offsetWidth;
+          calloutEl.classList.add('change-callout-animate');
+          const sign = diff > 0 ? '+' : '';
+          document.getElementById('changeText').innerHTML =
+            `Preset applied. Predicted ADR moved by <strong>${sign}\u20AC${diff.toFixed(2)}</strong> ` +
+            `(from \u20AC${prevTotal.toFixed(2)} to \u20AC${bd.total.toFixed(2)}). ` +
+            `Multiple components changed at once. To see ceteris paribus, change <strong>one input at a time</strong>.`;
+        }
+      } else if (!changedComponent) {
+        // Keep callout visible if there was a previous change, otherwise hide
+      }
+
+      // Waterfall chart
+      updateWaterfallChart(bd, changedComponent || lastChangedComponent);
+
+      // Compare mode
+      if (document.getElementById('compareToggle').checked && profileB) {
+        const bdB = getBreakdown(profileB);
+        document.getElementById('adrA').textContent = '\u20AC' + bd.total.toFixed(2);
+        document.getElementById('adrB').textContent = '\u20AC' + bdB.total.toFixed(2);
+        const diff = bd.total - bdB.total;
+        const diffEl = document.getElementById('adrDiff');
+        diffEl.textContent = (diff >= 0 ? '+' : '') + '\u20AC' + diff.toFixed(2);
+        diffEl.className = 'text-xl font-bold ' + (diff >= 0 ? 'text-green-300' : 'text-red-300');
+        updateWaterfallChartB(bdB);
+      }
+
+      // Dynamic tip
+      updateTip();
+    }
+
+    function updateWaterfallChart(bd, changedComponent) {
+      const labels = bd.components.map(c => c.name).concat(['Total']);
+      const values = bd.components.map(c => c.amount);
+      values.push(bd.total);
+
+      // Find which index changed
+      let changedIdx = -1;
+      if (changedComponent && changedComponent !== 'Preset') {
+        for (let i = 0; i < bd.components.length; i++) {
+          if (isChangedComponent(bd.components[i].name, changedComponent)) {
+            changedIdx = i;
+            break;
+          }
+        }
+      }
+
+      // Compute invisible base for waterfall
+      const bases = [];
+      const barValues = [];
+      const colors = [];
+      const borderColors = [];
+      const borderWidths = [];
+      let cumulative = 0;
+
+      for (let i = 0; i < bd.components.length; i++) {
+        const v = bd.components[i].amount;
+        const isChanged = (i === changedIdx);
+
+        if (i === 0) {
+          bases.push(0);
+          barValues.push(v);
+          if (isChanged) {
+            colors.push('#eab308');
+            borderColors.push('#ca8a04');
+            borderWidths.push(3);
+          } else {
+            colors.push('rgba(124, 58, 237, 0.45)');
+            borderColors.push('rgba(124, 58, 237, 0.6)');
+            borderWidths.push(1);
+          }
+        } else {
+          if (v >= 0) {
+            bases.push(cumulative);
+            barValues.push(v);
+            if (isChanged) {
+              colors.push('#eab308');
+              borderColors.push('#ca8a04');
+              borderWidths.push(3);
+            } else {
+              colors.push('rgba(34, 197, 94, 0.4)');
+              borderColors.push('rgba(34, 197, 94, 0.6)');
+              borderWidths.push(1);
+            }
+          } else {
+            bases.push(cumulative + v);
+            barValues.push(-v);
+            if (isChanged) {
+              colors.push('#eab308');
+              borderColors.push('#ca8a04');
+              borderWidths.push(3);
+            } else {
+              colors.push('rgba(239, 68, 68, 0.4)');
+              borderColors.push('rgba(239, 68, 68, 0.6)');
+              borderWidths.push(1);
+            }
+          }
+        }
+        cumulative += v;
+      }
+      // Total bar - always solid
+      bases.push(0);
+      barValues.push(bd.total);
+      colors.push('#7c3aed');
+      borderColors.push('#6d28d9');
+      borderWidths.push(2);
+
+      // Build datalabels for the changed bar annotation
+      const datalabelColors = [];
+      const datalabelDisplay = [];
+      const datalabelContent = [];
+
+      for (let i = 0; i < bd.components.length; i++) {
+        if (i === changedIdx && changedComponent !== 'Preset') {
+          const prevBd = getBreakdown(prevProfile);
+          const diff = bd.components[i].amount - prevBd.components[i].amount;
+          const sign = diff >= 0 ? '+' : '';
+          datalabelDisplay.push(true);
+          datalabelContent.push(sign + '\u20AC' + diff.toFixed(0));
+          datalabelColors.push('#92400e');
+        } else {
+          datalabelDisplay.push(false);
+          datalabelContent.push('');
+          datalabelColors.push('transparent');
+        }
+      }
+      // Total bar label
+      datalabelDisplay.push(true);
+      datalabelContent.push('\u20AC' + bd.total.toFixed(0));
+      datalabelColors.push('#4c1d95');
+
+      const ctx = document.getElementById('waterfallChart').getContext('2d');
+      if (waterfallChart) waterfallChart.destroy();
+      waterfallChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              data: bases,
+              backgroundColor: 'transparent',
+              borderWidth: 0,
+              barPercentage: 0.85,
+              categoryPercentage: 0.82,
+              datalabels: { display: false }
+            },
+            {
+              data: barValues,
+              backgroundColor: colors,
+              borderColor: borderColors,
+              borderWidth: borderWidths,
+              barPercentage: 0.85,
+              categoryPercentage: 0.82,
+              datalabels: {
+                display: function(context) {
+                  return datalabelDisplay[context.dataIndex];
+                },
+                formatter: function(value, context) {
+                  return datalabelContent[context.dataIndex];
+                },
+                color: function(context) {
+                  return datalabelColors[context.dataIndex];
+                },
+                anchor: 'end',
+                align: 'end',
+                font: function(context) {
+                  const idx = context.dataIndex;
+                  if (idx === changedIdx) {
+                    return { weight: 'bold', size: 16 };
+                  }
+                  return { weight: 'bold', size: 12 };
+                },
+                backgroundColor: function(context) {
+                  const idx = context.dataIndex;
+                  if (idx === changedIdx) {
+                    return 'rgba(254, 240, 138, 0.9)';
+                  }
+                  return 'rgba(237, 233, 254, 0.8)';
+                },
+                borderRadius: 4,
+                padding: { top: 3, bottom: 3, left: 6, right: 6 }
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  if (ctx.datasetIndex === 0) return null;
+                  const idx = ctx.dataIndex;
+                  const v = idx < bd.components.length ? bd.components[idx].amount : bd.total;
+                  return '\u20AC' + v.toFixed(2);
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, title: { display: true, text: 'ADR (\u20AC)' } }
+          },
+          // Add shadow effect for changed bar via plugin
+          animation: {
+            duration: 400,
+            easing: 'easeOutCubic'
+          }
+        },
+        plugins: [
+          {
+            id: 'changedBarGlow',
+            afterDatasetsDraw: function(chart) {
+              if (changedIdx < 0) return;
+              const meta = chart.getDatasetMeta(1);
+              const bar = meta.data[changedIdx];
+              if (!bar) return;
+              const ctx = chart.ctx;
+              ctx.save();
+              ctx.shadowColor = 'rgba(234, 179, 8, 0.7)';
+              ctx.shadowBlur = 18;
+              ctx.shadowOffsetX = 0;
+              ctx.shadowOffsetY = 0;
+              ctx.fillStyle = 'rgba(234, 179, 8, 0.25)';
+              const {x, y, width, height} = bar.getProps(['x', 'y', 'width', 'height']);
+              const halfW = (bar.width || 30) / 2;
+              const barY = bar.y;
+              const baseY = bar.base;
+              ctx.fillRect(x - halfW - 4, Math.min(barY, baseY) - 4, halfW * 2 + 8, Math.abs(baseY - barY) + 8);
+              ctx.restore();
+            }
+          }
+        ]
+      });
+    }
+
+    function updateWaterfallChartB(bd) {
+      const labels = bd.components.map(c => c.name).concat(['Total']);
+      const bases = [];
+      const barValues = [];
+      const colors = [];
+      let cumulative = 0;
+      for (let i = 0; i < bd.components.length; i++) {
+        const v = bd.components[i].amount;
+        if (i === 0) { bases.push(0); barValues.push(v); colors.push('#3b82f6'); }
+        else {
+          if (v >= 0) { bases.push(cumulative); barValues.push(v); colors.push('rgba(34, 197, 94, 0.6)'); }
+          else { bases.push(cumulative + v); barValues.push(-v); colors.push('rgba(239, 68, 68, 0.6)'); }
+        }
+        cumulative += v;
+      }
+      bases.push(0); barValues.push(bd.total); colors.push('#3b82f6');
+
+      const ctx = document.getElementById('waterfallChartB').getContext('2d');
+      if (waterfallChartB) waterfallChartB.destroy();
+      waterfallChartB = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { data: bases, backgroundColor: 'transparent', borderWidth: 0, barPercentage: 0.85, categoryPercentage: 0.82, datalabels: { display: false } },
+            {
+              data: barValues, backgroundColor: colors, borderWidth: 1, barPercentage: 0.85, categoryPercentage: 0.82,
+              datalabels: {
+                display: function(context) {
+                  return context.dataIndex === labels.length - 1;
+                },
+                formatter: function(value) {
+                  return '\u20AC' + bd.total.toFixed(0);
+                },
+                color: '#1e3a5f',
+                anchor: 'end',
+                align: 'end',
+                font: { weight: 'bold', size: 12 },
+                backgroundColor: 'rgba(219, 234, 254, 0.8)',
+                borderRadius: 4,
+                padding: { top: 2, bottom: 2, left: 4, right: 4 }
+              }
+            }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function updateTip() {
+      const tips = [];
+      if (profile.booking_channel === 'OTA') {
+        tips.push('OTA bookings show a \u2212\u20AC3 adjustment. But in the raw data, OTA guests appear to pay MORE on average! That\'s because OTA bookings are concentrated in Peak season (+\u20AC78). This is Simpson\'s Paradox \u2014 see the Confounding Reveal tool.');
+      }
+      if (profile.room_type === 'Suite' && profile.season === 'Peak') {
+        tips.push('A Peak Suite is the most expensive combination. The base rate (\u20AC268) plus peak premium (+\u20AC78) alone gives \u20AC346 before any other adjustments.');
+      }
+      if (profile.is_repeat_guest) {
+        tips.push('Repeat guests get an \u20AC8 discount. Hotels often offer loyalty discounts to encourage return visits and reduce customer acquisition costs.');
+      }
+      if (profile.lead_time > 100) {
+        tips.push('Booking ' + profile.lead_time + ' days ahead reduces ADR by \u20AC' + (profile.lead_time * 0.08).toFixed(2) + '. Early bookers get lower rates \u2014 a common revenue management strategy.');
+      }
+      if (profile.booking_channel === 'Corporate') {
+        tips.push('Corporate bookings have the largest channel discount (\u2212\u20AC18). Companies negotiate volume rates, which is why corporate rates are typically the lowest channel.');
+      }
+      if (profile.nights >= 8) {
+        tips.push('Stays of 8+ nights get a \u20AC20 discount. Extended stays are valuable to hotels (less turnover cost), so they offer bigger incentives.');
+      }
+      if (profile.meal_plan === 'FB') {
+        tips.push('Full Board adds \u20AC45/night. This is a significant revenue stream \u2014 the meal supplement alone exceeds the channel adjustment range.');
+      }
+      if (profile.season === 'Shoulder' && profile.booking_channel === 'Direct') {
+        tips.push('Direct bookings in Shoulder season are a sweet spot for hotels: no commission to pay (Direct, \u20AC0) and moderate seasonal demand (+\u20AC20). Compare this to Peak OTA to see how components offset each other.');
+      }
+      if (profile.room_type === 'Standard' && profile.meal_plan === 'RO' && profile.season === 'Low') {
+        tips.push('This is the simplest baseline configuration: the \u20AC88 base rate with no premiums or supplements from season, channel, or meals. It makes it easy to see what each individual change adds.');
+      }
+      document.getElementById('tipText').textContent = tips.length > 0 ? tips[0] : 'Select different options to see contextual insights about your booking configuration.';
+    }
+
+    // Presets
+    function applyPreset(name) {
+      prevProfile = {...profile};
+      if (name === 'budget') {
+        profile = {room_type: 'Standard', season: 'Low', booking_channel: 'Direct', meal_plan: 'RO', lead_time: 120, nights: 2, is_repeat_guest: 0};
+      } else if (name === 'peak_ota') {
+        profile = {room_type: 'Superior', season: 'Peak', booking_channel: 'OTA', meal_plan: 'BB', lead_time: 45, nights: 4, is_repeat_guest: 0};
+      } else if (name === 'corporate') {
+        profile = {room_type: 'Standard', season: 'Shoulder', booking_channel: 'Corporate', meal_plan: 'BB', lead_time: 14, nights: 3, is_repeat_guest: 0};
+      } else if (name === 'luxury') {
+        profile = {room_type: 'Suite', season: 'Peak', booking_channel: 'Direct', meal_plan: 'FB', lead_time: 60, nights: 7, is_repeat_guest: 1};
+      }
+      syncUI();
+      update('Preset');
+    }
+
+    function syncUI() {
+      selectButton('.room-btn', profile.room_type);
+      selectButton('.season-btn', profile.season);
+      selectButton('.channel-btn', profile.booking_channel);
+      selectButton('.meal-btn', profile.meal_plan);
+      document.getElementById('leadSlider').value = profile.lead_time;
+      document.getElementById('leadVal').textContent = profile.lead_time + ' days';
+      document.getElementById('nightsSlider').value = profile.nights;
+      document.getElementById('nightsVal').textContent = profile.nights + ' night' + (profile.nights > 1 ? 's' : '');
+      document.getElementById('repeatToggle').checked = profile.is_repeat_guest === 1;
+      document.getElementById('repeatLabel').textContent = profile.is_repeat_guest ? 'Yes (\u2212\u20AC8)' : 'No (\u20AC0)';
+    }
+
+    function saveProfileB() {
+      profileB = {...profile};
+      update();
+    }
+
+    // Init
+    initButtons();
+    update();
+  </script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Confounding Reveal | BDDM Session 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="js/data.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="font-bold text-gray-800">Session 3 Tools</span>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <a href="index.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Home</a>
+          <a href="confounding-reveal.html" class="px-3 py-1 rounded-full bg-red-600 text-white font-medium">Confounding</a>
+          <a href="ovb-explorer.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">OVB Explorer</a>
+          <a href="multicollinearity.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Multicollinearity</a>
+          <a href="adjusted-r2.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Adjusted R&sup2;</a>
+          <a href="ceteris-paribus.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Ceteris Paribus</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto p-6">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm p-6 mb-4">
+      <h1 class="text-3xl font-bold text-gray-800 mb-2">The Confounding Reveal</h1>
+      <p class="text-lg text-gray-600">How does booking channel really affect ADR? The aggregate picture understates the truth. Control for season, and the real gap emerges.</p>
+    </div>
+
+    <!-- Instruction Box -->
+    <div class="bg-blue-50 border-2 border-blue-400 rounded-lg p-5 mb-6">
+      <h2 class="text-xl font-bold text-blue-800 mb-3">Activity Instructions</h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2">
+        <div class="flex items-start gap-3">
+          <span class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">1</span>
+          <p class="text-blue-900 text-base leading-snug pt-1">Look at the <strong>left chart</strong>. Which channel has the highest average ADR?</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">2</span>
+          <p class="text-blue-900 text-base leading-snug pt-1">Look at the gap between <strong>Direct</strong> and <strong>OTA</strong>. Is it large or small?</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">3</span>
+          <p class="text-blue-900 text-base leading-snug pt-1">Click the <strong>"Reveal Season Colors"</strong> button below the charts.</p>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="flex-shrink-0 w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center text-sm">4</span>
+          <p class="text-blue-900 text-base leading-snug pt-1">Now compare the gaps <strong>within each season</strong>. Are they larger or smaller than the aggregate gap?</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content: Two Panels -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+      <!-- LEFT: The Aggregate View -->
+      <div class="bg-white rounded-lg shadow-sm p-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-1">The Aggregate View</h2>
+        <p class="text-sm text-gray-500 mb-4">Average ADR by booking channel (all bookings pooled together)</p>
+        <div style="height: 350px;" class="relative">
+          <canvas id="aggregateChart"></canvas>
+        </div>
+        <div id="aggregateAnnotation" class="mt-4 p-4 bg-gray-50 rounded-lg">
+          <p class="text-lg font-semibold text-gray-700 text-center" id="aggText"></p>
+          <p class="text-sm text-gray-500 mt-2 text-center">Based on all 300 bookings. Direct is highest, OTA is second -- but the gap looks modest.</p>
+        </div>
+      </div>
+
+      <!-- RIGHT: The Reveal -->
+      <div class="relative bg-white rounded-lg shadow-sm p-6">
+        <h2 class="text-xl font-bold text-gray-800 mb-1">The Full Picture</h2>
+        <p class="text-sm text-gray-500 mb-4">Average ADR by channel, <strong>within each season</strong></p>
+
+        <!-- Blur overlay -->
+        <div id="blurOverlay" class="absolute inset-0 z-10 flex items-center justify-center rounded-lg transition-all duration-500" style="backdrop-filter: blur(12px); background: rgba(255,255,255,0.7);">
+          <div class="text-center px-6">
+            <p class="text-2xl font-bold text-gray-600 mb-3">Hidden until reveal</p>
+            <p class="text-gray-500">Complete Steps 1-2, then click the button below</p>
+          </div>
+        </div>
+
+        <div style="height: 350px;" class="relative">
+          <canvas id="revealChart"></canvas>
+        </div>
+        <div id="revealAnnotation" class="mt-4 p-4 bg-red-50 border-2 border-red-300 rounded-lg opacity-0 transition-opacity duration-500">
+          <p class="text-lg font-semibold text-red-800" id="revealText"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reveal Button -->
+    <div class="text-center mb-6">
+      <button id="revealBtn" onclick="doReveal()" class="px-8 py-4 bg-red-600 hover:bg-red-700 text-white text-xl font-bold rounded-xl shadow-lg hover:shadow-xl transition transform hover:scale-105">
+        Reveal Season Colors
+      </button>
+      <button id="resetBtn" onclick="doReset()" class="hidden ml-4 px-6 py-4 bg-gray-200 hover:bg-gray-300 text-gray-700 text-lg font-medium rounded-xl transition">
+        Reset
+      </button>
+    </div>
+
+    <!-- Interpretation Panel -->
+    <div class="rounded-lg shadow-sm mb-6 transition-all duration-500" id="interpretationPanel">
+      <!-- Pre-reveal interpretation -->
+      <div id="preRevealText" class="bg-white p-6 rounded-lg">
+        <h3 class="text-xl font-bold text-gray-800 mb-3">What does the aggregate data seem to say?</h3>
+        <p class="text-lg text-gray-700 leading-relaxed">Direct bookings have the highest average ADR, followed by OTA. The gap between them appears <strong>modest</strong> -- roughly <span id="preGapSpan"></span>. A manager might conclude: "Booking channel has only a small effect on ADR. Direct is slightly higher, but it is not a big deal."</p>
+        <p class="text-base text-gray-500 mt-3">But is this the full story? What if something else is going on?</p>
+      </div>
+
+      <!-- Post-reveal interpretation -->
+      <div id="postRevealText" class="hidden">
+        <div class="bg-red-50 border-2 border-red-400 p-6 rounded-lg">
+          <h3 class="text-2xl font-bold text-red-800 mb-4">What's really happening: Confounding in action</h3>
+          <p class="text-lg text-gray-800 mb-4 leading-relaxed">Within <strong>every single season</strong>, Direct exceeds OTA by <strong id="withinGapRange"></strong> -- far more than the aggregate gap of <span id="postAggGap"></span>. The aggregate was <em>compressing</em> the true channel difference.</p>
+          <div class="bg-white border border-red-200 p-5 rounded-lg mb-4">
+            <p class="text-lg text-red-900 leading-relaxed"><strong>The mechanism:</strong> OTA bookings are concentrated in Peak season (<span id="otaPeakPct"></span> Peak vs <span id="directPeakPct"></span> for Direct). Peak season adds approximately <span id="peakPremium"></span> to ADR. This inflates OTA's overall average relative to where it would be if OTA had the same season mix as Direct. The result: the true channel gap is <strong>understated</strong> in the aggregate.</p>
+          </div>
+          <p class="text-lg text-gray-800 leading-relaxed">This is <strong>confounding</strong>: season influences both which channel people book through AND the price they pay. The aggregate comparison mixes channel effects with season effects. In regression, adding season as a control variable removes this <strong>omitted variable bias</strong> and reveals the true channel effect.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Statistics Grid -->
+    <div id="statsGrid" class="hidden">
+      <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">The Numbers Behind the Story</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Mean ADR by Channel x Season -->
+          <div>
+            <h4 class="font-semibold text-gray-700 mb-2">Mean ADR by Channel &times; Season (&euro;)</h4>
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-gray-50">
+                  <th class="p-2 text-left">Channel</th>
+                  <th class="p-2 text-right text-red-600">Peak</th>
+                  <th class="p-2 text-right text-amber-600">Shoulder</th>
+                  <th class="p-2 text-right text-blue-600">Low</th>
+                  <th class="p-2 text-right font-bold">Overall</th>
+                </tr>
+              </thead>
+              <tbody id="meanTable"></tbody>
+            </table>
+            <p class="text-xs text-gray-500 mt-2">Compare Direct vs OTA within each season column. The within-season gaps are much larger than the Overall column suggests.</p>
+          </div>
+          <!-- Season Composition -->
+          <div>
+            <h4 class="font-semibold text-gray-700 mb-2">Season Mix by Channel (%)</h4>
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="bg-gray-50">
+                  <th class="p-2 text-left">Channel</th>
+                  <th class="p-2 text-right text-red-600">Peak</th>
+                  <th class="p-2 text-right text-amber-600">Shoulder</th>
+                  <th class="p-2 text-right text-blue-600">Low</th>
+                  <th class="p-2 text-right">n</th>
+                </tr>
+              </thead>
+              <tbody id="compTable"></tbody>
+            </table>
+            <p class="text-xs text-gray-500 mt-2">Notice how OTA has a much higher % of Peak bookings compared to Direct. This is the confound -- it inflates OTA's aggregate average.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Terminology -->
+      <div class="bg-white rounded-lg shadow-sm p-6">
+        <h3 class="text-lg font-bold text-gray-800 mb-3">Key Terminology</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 bg-red-50 rounded-lg">
+            <h4 class="font-bold text-red-800 text-base">Simpson's Paradox</h4>
+            <p class="text-sm text-red-700 mt-2">A trend in aggregated data reverses, disappears, or is dramatically altered when the data is split into subgroups. Even without a full reversal, confounding can severely distort the apparent size of an effect -- as we see here, where the aggregate gap is compressed.</p>
+          </div>
+          <div class="p-4 bg-orange-50 rounded-lg">
+            <h4 class="font-bold text-orange-800 text-base">Confounding Variable</h4>
+            <p class="text-sm text-orange-700 mt-2">A variable that influences both the predictor (channel) and the outcome (ADR), creating a misleading association. Here, <strong>season</strong> is the confound: it determines both booking channel mix and ADR levels.</p>
+          </div>
+          <div class="p-4 bg-blue-50 rounded-lg">
+            <h4 class="font-bold text-blue-800 text-base">Omitted Variable Bias</h4>
+            <p class="text-sm text-blue-700 mt-2">The bias in a regression coefficient when a relevant variable is left out. Omitting season from a channel-only regression biases the channel coefficient toward zero. Multiple regression fixes this by controlling for season.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Compute statistics from data
+    const channels = ['Direct', 'OTA', 'Travel Agent', 'Corporate'];
+    const seasons = ['Peak', 'Shoulder', 'Low'];
+    const seasonColors = { Peak: '#ef4444', Shoulder: '#f59e0b', Low: '#3b82f6' };
+    const seasonColorsBg = { Peak: 'rgba(239,68,68,0.7)', Shoulder: 'rgba(245,158,11,0.7)', Low: 'rgba(59,130,246,0.7)' };
+
+    // Compute means
+    const channelGroups = groupBy(HOTEL_DATA, 'booking_channel');
+    const channelMeans = {};
+    channels.forEach(ch => {
+      const rows = channelGroups[ch] || [];
+      channelMeans[ch] = rows.length > 0 ? mean(rows.map(r => r.ADR)) : 0;
+    });
+
+    // Means by channel x season
+    const crossMeans = {};
+    const crossCounts = {};
+    channels.forEach(ch => {
+      crossMeans[ch] = {};
+      crossCounts[ch] = {};
+      const rows = channelGroups[ch] || [];
+      const bySeason = groupBy(rows, 'season');
+      seasons.forEach(s => {
+        const sRows = bySeason[s] || [];
+        crossMeans[ch][s] = sRows.length > 0 ? mean(sRows.map(r => r.ADR)) : 0;
+        crossCounts[ch][s] = sRows.length;
+      });
+    });
+
+    // Key computed values
+    const otaMean = channelMeans['OTA'];
+    const directMean = channelMeans['Direct'];
+    const corpMean = channelMeans['Corporate'];
+    const taMean = channelMeans['Travel Agent'];
+    const aggGap = directMean - otaMean;
+
+    const peakGap = (crossMeans['Direct']['Peak'] || 0) - (crossMeans['OTA']['Peak'] || 0);
+    const shoulderGap = (crossMeans['Direct']['Shoulder'] || 0) - (crossMeans['OTA']['Shoulder'] || 0);
+    const lowGap = (crossMeans['Direct']['Low'] || 0) - (crossMeans['OTA']['Low'] || 0);
+    const minWithinGap = Math.min(peakGap, shoulderGap, lowGap);
+    const maxWithinGap = Math.max(peakGap, shoulderGap, lowGap);
+
+    // Season means for computing premium
+    const seasonGroups = groupBy(HOTEL_DATA, 'season');
+    const seasonMeans = {};
+    seasons.forEach(s => {
+      const rows = seasonGroups[s] || [];
+      seasonMeans[s] = rows.length > 0 ? mean(rows.map(r => r.ADR)) : 0;
+    });
+    const overallMean = mean(HOTEL_DATA.map(r => r.ADR));
+    const peakPremium = seasonMeans['Peak'] - overallMean;
+
+    // OTA and Direct Peak percentages
+    const otaRows = channelGroups['OTA'] || [];
+    const directRows = channelGroups['Direct'] || [];
+    const otaPeakPct = otaRows.length > 0 ? ((crossCounts['OTA']['Peak'] || 0) / otaRows.length * 100) : 0;
+    const directPeakPct = directRows.length > 0 ? ((crossCounts['Direct']['Peak'] || 0) / directRows.length * 100) : 0;
+
+    // Populate dynamic text spans
+    document.getElementById('aggText').innerHTML =
+      `Direct: <span class="text-blue-600 font-bold">\u20AC${directMean.toFixed(0)}</span> &nbsp;&bull;&nbsp; ` +
+      `OTA: <span class="text-orange-600 font-bold">\u20AC${otaMean.toFixed(0)}</span> &nbsp;&bull;&nbsp; ` +
+      `Travel Agent: <span class="text-green-600 font-bold">\u20AC${taMean.toFixed(0)}</span> &nbsp;&bull;&nbsp; ` +
+      `Corporate: <span class="text-gray-600 font-bold">\u20AC${corpMean.toFixed(0)}</span>` +
+      `<br><span class="text-base mt-1 inline-block">Gap (Direct &minus; OTA): <strong>\u20AC${aggGap.toFixed(0)}</strong></span>`;
+
+    document.getElementById('preGapSpan').textContent = '\u20AC' + aggGap.toFixed(0);
+
+    // Post-reveal dynamic values
+    document.getElementById('withinGapRange').textContent =
+      '\u20AC' + Math.round(minWithinGap) + ' to \u20AC' + Math.round(maxWithinGap);
+    document.getElementById('postAggGap').innerHTML =
+      '<strong>\u20AC' + aggGap.toFixed(0) + '</strong>';
+    document.getElementById('otaPeakPct').textContent = Math.round(otaPeakPct) + '%';
+    document.getElementById('directPeakPct').textContent = Math.round(directPeakPct) + '%';
+    document.getElementById('peakPremium').textContent = '\u20AC' + Math.round(peakPremium);
+
+    // Aggregate chart (no season coloring initially)
+    const aggCtx = document.getElementById('aggregateChart').getContext('2d');
+    let aggChart = new Chart(aggCtx, {
+      type: 'bar',
+      data: {
+        labels: channels,
+        datasets: [{
+          label: 'Mean ADR',
+          data: channels.map(ch => channelMeans[ch]),
+          backgroundColor: channels.map(() => 'rgba(107, 114, 128, 0.7)'),
+          borderColor: channels.map(() => 'rgba(107, 114, 128, 1)'),
+          borderWidth: 3
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => '\u20AC' + ctx.raw.toFixed(2) } }
+        },
+        scales: {
+          y: { beginAtZero: false, min: 100, title: { display: true, text: 'Mean ADR (\u20AC)', font: { size: 14 } } },
+          x: { ticks: { font: { size: 14 } } }
+        }
+      }
+    });
+
+    // Reveal chart (grouped by season)
+    const revCtx = document.getElementById('revealChart').getContext('2d');
+    let revChart = new Chart(revCtx, {
+      type: 'bar',
+      data: {
+        labels: channels,
+        datasets: seasons.map(s => ({
+          label: s,
+          data: channels.map(ch => crossMeans[ch][s] || null),
+          backgroundColor: seasonColorsBg[s],
+          borderColor: seasonColors[s],
+          borderWidth: 2
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 14 }, usePointStyle: true } },
+          tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': \u20AC' + (ctx.raw ? ctx.raw.toFixed(2) : 'N/A') } }
+        },
+        scales: {
+          y: { beginAtZero: false, min: 50, title: { display: true, text: 'Mean ADR (\u20AC)', font: { size: 14 } } },
+          x: { ticks: { font: { size: 14 } } }
+        }
+      }
+    });
+
+    // Build reveal annotation text dynamically
+    document.getElementById('revealText').innerHTML =
+      `Within every season, Direct exceeds OTA by <strong>\u20AC${Math.round(peakGap)}</strong> (Peak), ` +
+      `<strong>\u20AC${Math.round(shoulderGap)}</strong> (Shoulder), and ` +
+      `<strong>\u20AC${Math.round(lowGap)}</strong> (Low). ` +
+      `The aggregate gap was only \u20AC${aggGap.toFixed(0)} -- the confound compressed it by 2-4x.`;
+
+    // Reveal action
+    let revealed = false;
+    function doReveal() {
+      if (revealed) return;
+      revealed = true;
+
+      // Fade out overlay
+      const overlay = document.getElementById('blurOverlay');
+      overlay.style.opacity = '0';
+      overlay.style.pointerEvents = 'none';
+      setTimeout(() => overlay.style.display = 'none', 500);
+
+      // Show reveal annotation
+      document.getElementById('revealAnnotation').classList.remove('opacity-0');
+
+      // Color the aggregate bars by season composition
+      const newBg = channels.map(ch => {
+        const rows = channelGroups[ch] || [];
+        const total = rows.length;
+        const peakPct = (crossCounts[ch]['Peak'] || 0) / total;
+        const shoulderPct = (crossCounts[ch]['Shoulder'] || 0) / total;
+        if (peakPct > 0.4) return 'rgba(239,68,68,0.6)';
+        if (shoulderPct > 0.4) return 'rgba(245,158,11,0.6)';
+        return 'rgba(59,130,246,0.6)';
+      });
+      aggChart.data.datasets[0].backgroundColor = newBg;
+      aggChart.data.datasets[0].borderColor = newBg.map(c => c.replace('0.6', '1'));
+      aggChart.update();
+
+      // Switch interpretation text
+      document.getElementById('preRevealText').classList.add('hidden');
+      document.getElementById('postRevealText').classList.remove('hidden');
+
+      // Show stats grid
+      document.getElementById('statsGrid').classList.remove('hidden');
+
+      // Show reset button
+      document.getElementById('resetBtn').classList.remove('hidden');
+      document.getElementById('revealBtn').disabled = true;
+      document.getElementById('revealBtn').classList.add('opacity-50');
+    }
+
+    function doReset() {
+      revealed = false;
+      const overlay = document.getElementById('blurOverlay');
+      overlay.style.display = 'flex';
+      overlay.style.opacity = '1';
+      overlay.style.pointerEvents = 'auto';
+      document.getElementById('revealAnnotation').classList.add('opacity-0');
+      aggChart.data.datasets[0].backgroundColor = channels.map(() => 'rgba(107, 114, 128, 0.7)');
+      aggChart.data.datasets[0].borderColor = channels.map(() => 'rgba(107, 114, 128, 1)');
+      aggChart.update();
+      document.getElementById('preRevealText').classList.remove('hidden');
+      document.getElementById('postRevealText').classList.add('hidden');
+      document.getElementById('statsGrid').classList.add('hidden');
+      document.getElementById('resetBtn').classList.add('hidden');
+      document.getElementById('revealBtn').disabled = false;
+      document.getElementById('revealBtn').classList.remove('opacity-50');
+    }
+
+    // Populate stats tables
+    function buildTables() {
+      let meanHtml = '';
+      channels.forEach(ch => {
+        const overall = channelMeans[ch];
+        meanHtml += `<tr class="border-t">
+          <td class="p-2 font-medium">${ch}</td>
+          <td class="p-2 text-right">${crossMeans[ch]['Peak'] ? crossMeans[ch]['Peak'].toFixed(1) : '-'}</td>
+          <td class="p-2 text-right">${crossMeans[ch]['Shoulder'] ? crossMeans[ch]['Shoulder'].toFixed(1) : '-'}</td>
+          <td class="p-2 text-right">${crossMeans[ch]['Low'] ? crossMeans[ch]['Low'].toFixed(1) : '-'}</td>
+          <td class="p-2 text-right font-bold">${overall.toFixed(1)}</td>
+        </tr>`;
+      });
+      document.getElementById('meanTable').innerHTML = meanHtml;
+
+      let compHtml = '';
+      channels.forEach(ch => {
+        const rows = channelGroups[ch] || [];
+        const total = rows.length;
+        compHtml += `<tr class="border-t">
+          <td class="p-2 font-medium">${ch}</td>
+          <td class="p-2 text-right">${total > 0 ? ((crossCounts[ch]['Peak'] || 0) / total * 100).toFixed(0) + '%' : '-'}</td>
+          <td class="p-2 text-right">${total > 0 ? ((crossCounts[ch]['Shoulder'] || 0) / total * 100).toFixed(0) + '%' : '-'}</td>
+          <td class="p-2 text-right">${total > 0 ? ((crossCounts[ch]['Low'] || 0) / total * 100).toFixed(0) + '%' : '-'}</td>
+          <td class="p-2 text-right font-bold">${total}</td>
+        </tr>`;
+      });
+      document.getElementById('compTable').innerHTML = compHtml;
+    }
+    buildTables();
+  </script>
+</body>
+</html>

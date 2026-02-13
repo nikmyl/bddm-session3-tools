@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adjusted R&sup2; vs R&sup2; Explorer | BDDM Session 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ols.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="font-bold text-gray-800">Session 3 Tools</span>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <a href="index.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Home</a>
+          <a href="confounding-reveal.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Confounding</a>
+          <a href="ovb-explorer.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">OVB Explorer</a>
+          <a href="multicollinearity.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Multicollinearity</a>
+          <a href="adjusted-r2.html" class="px-3 py-1 rounded-full bg-green-600 text-white font-medium">Adjusted R&sup2;</a>
+          <a href="ceteris-paribus.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Ceteris Paribus</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto p-4">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm p-4 mb-4">
+      <h1 class="text-2xl font-bold text-gray-800 mb-1">Adjusted R&sup2; vs R&sup2; Explorer</h1>
+      <p class="text-gray-600 text-base">R&sup2; always goes up when you add variables &mdash; even useless ones. Adjusted R&sup2; penalizes complexity. Watch them diverge as you add noise predictors.</p>
+    </div>
+
+    <!-- Activity Box -->
+    <div class="bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm p-5 mb-4">
+      <h2 class="text-lg font-bold text-blue-800 mb-3">Activity: Follow These Steps</h2>
+      <div class="space-y-2 text-blue-900 text-sm leading-relaxed">
+        <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-7 h-7 text-center leading-7 mr-2">1</span><strong>Look at the "Good Model"</strong> already loaded below. Notice R&sup2; and Adjusted R&sup2; are close together &mdash; both lines climb in sync.</p>
+        <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-7 h-7 text-center leading-7 mr-2">2</span>Now click <strong>"Clear All"</strong> on the left panel to start fresh.</p>
+        <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-7 h-7 text-center leading-7 mr-2">3</span>Check boxes <strong>one at a time</strong> in this order: <span class="font-mono bg-blue-100 px-1 rounded">Season</span> &rarr; <span class="font-mono bg-blue-100 px-1 rounded">Channel</span> &rarr; <span class="font-mono bg-blue-100 px-1 rounded">Room Type</span> &rarr; <span class="font-mono bg-blue-100 px-1 rounded">lead_time</span> &rarr; <span class="font-mono bg-blue-100 px-1 rounded">nights</span> &rarr; <span class="font-mono bg-blue-100 px-1 rounded">meal_plan</span> &rarr; <span class="font-mono bg-blue-100 px-1 rounded">is_repeat_guest</span>. Watch both lines climb on the chart.</p>
+        <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-7 h-7 text-center leading-7 mr-2">4</span>Now add <strong>"children"</strong> and <strong>"adults"</strong> from the <span class="text-red-600 font-semibold">"Probably Useless"</span> section. Watch what happens to Adjusted R&sup2; &mdash; it may <strong>DROP</strong> even though R&sup2; still goes up.</p>
+        <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-7 h-7 text-center leading-7 mr-2">5</span>The <strong class="text-red-600">red callout box</strong> below the chart explains why: these variables add noise, not signal.</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- LEFT: Controls -->
+      <div class="lg:col-span-3 space-y-3">
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-3">Add Predictors</h3>
+          <p class="text-xs text-gray-400 mb-2">Click to add/remove. Order matters!</p>
+
+          <div class="mb-2">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Season</p>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="season"><span class="text-sm">is_peak, is_shoulder</span></label>
+          </div>
+          <div class="mb-2">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Channel</p>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="channel"><span class="text-sm">is_OTA, is_travel_agent, is_corporate</span></label>
+          </div>
+          <div class="mb-2">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Room Type</p>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="room_type"><span class="text-sm">is_superior, is_deluxe, is_suite</span></label>
+          </div>
+          <div class="mb-2">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Numeric</p>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="lead_time"><span class="text-sm">lead_time</span></label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="nights"><span class="text-sm">nights</span></label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="review_score"><span class="text-sm">review_score</span></label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="special_requests"><span class="text-sm">special_requests</span></label>
+          </div>
+          <div class="mb-2">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Binary</p>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="is_repeat_guest"><span class="text-sm">is_repeat_guest</span></label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1"><input type="checkbox" class="adj-toggle rounded text-green-600" data-var="meal_plan"><span class="text-sm">Meal plan dummies</span></label>
+          </div>
+          <div class="mb-2 border-t pt-2">
+            <p class="text-xs font-medium text-red-500 uppercase mb-1">"Probably Useless"</p>
+            <label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="adj-toggle rounded text-red-500" data-var="children"><span class="text-sm">children</span></label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1"><input type="checkbox" class="adj-toggle rounded text-red-500" data-var="adults"><span class="text-sm">adults</span></label>
+          </div>
+        </div>
+
+        <!-- Quick Builds -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Quick Builds</h3>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="quickBuild('season')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 py-2 px-3 rounded transition text-left">Just Season</button>
+            <button onclick="quickBuild('season_channel')" class="text-xs bg-blue-50 hover:bg-blue-100 text-blue-700 py-2 px-3 rounded transition text-left">Season + Channel</button>
+            <button onclick="quickBuild('good')" class="text-xs bg-green-50 hover:bg-green-100 text-green-700 py-2 px-3 rounded transition text-left font-semibold border border-green-300">Good Model</button>
+            <button onclick="quickBuild('everything')" class="text-xs bg-purple-50 hover:bg-purple-100 text-purple-700 py-2 px-3 rounded transition text-left">Everything</button>
+            <button onclick="quickBuild('clear')" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 px-3 rounded transition text-left font-semibold">Clear All</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CENTER: Dual-Line Chart + Callout + History Table -->
+      <div class="lg:col-span-5 space-y-3">
+        <!-- Dual-Line Chart -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-base font-bold text-gray-800 mb-2">R&sup2; vs Adjusted R&sup2; as Variables Are Added</h3>
+          <div style="height: 450px;">
+            <canvas id="dualLineChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Callout Box (always visible) -->
+        <div id="calloutBox" class="p-5 rounded-lg border-2 transition-all duration-300" style="min-height: 70px;">
+          <p class="text-base font-medium" id="calloutText">Add variables to see how each one affects R&sup2; and Adjusted R&sup2;.</p>
+        </div>
+
+        <!-- Build History Table -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Build History</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs" id="historyTable">
+              <thead>
+                <tr class="border-b-2 border-gray-200 text-left">
+                  <th class="py-2 pr-2 text-gray-500 font-semibold">Step</th>
+                  <th class="py-2 pr-2 text-gray-500 font-semibold">Variable Added</th>
+                  <th class="py-2 pr-2 text-gray-500 font-semibold text-right">R&sup2;</th>
+                  <th class="py-2 pr-2 text-gray-500 font-semibold text-right">Adj R&sup2;</th>
+                  <th class="py-2 text-gray-500 font-semibold text-right">Adj R&sup2; Change</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <tr><td colspan="5" class="py-3 text-gray-400 text-center">Add predictors to see history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Results -->
+      <div class="lg:col-span-4 space-y-4">
+        <!-- Scorecard -->
+        <div class="bg-white rounded-lg shadow-sm p-5">
+          <h3 class="text-base font-bold text-gray-800 mb-4">Model Scorecard</h3>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="text-center p-4 bg-blue-50 rounded-xl border-2 border-blue-200">
+              <p class="text-sm text-blue-600 font-medium mb-1">R&sup2;</p>
+              <p class="text-4xl font-black text-blue-700" id="scoreR2">&mdash;</p>
+            </div>
+            <div id="adjR2Card" class="text-center p-4 bg-green-50 rounded-xl border-2 border-green-200 transition-all duration-300">
+              <p class="text-sm text-green-600 font-medium mb-1">Adjusted R&sup2;</p>
+              <p class="text-4xl font-black text-green-700" id="scoreAdjR2">&mdash;</p>
+              <div class="mt-2 text-base font-bold" id="adjR2Arrow"></div>
+            </div>
+            <div class="text-center p-3 bg-gray-50 rounded-lg">
+              <p class="text-xs text-gray-500">F-statistic</p>
+              <p class="text-lg font-bold text-gray-700" id="scoreF">&mdash;</p>
+            </div>
+            <div class="text-center p-3 bg-gray-50 rounded-lg">
+              <p class="text-xs text-gray-500"># Predictors</p>
+              <p class="text-lg font-bold text-gray-700" id="scoreP">&mdash;</p>
+            </div>
+          </div>
+          <!-- Drop Warning Banner -->
+          <div id="dropWarning" class="hidden mt-4 p-3 bg-red-100 border-2 border-red-400 rounded-lg text-center">
+            <p class="text-red-800 font-bold text-base">Adjusted R&sup2; DROPPED</p>
+            <p class="text-red-700 text-sm mt-1">The variable adds more noise than signal.</p>
+          </div>
+        </div>
+
+        <!-- Significant vs Not -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Predictor Significance</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <p class="text-xs font-medium text-green-600 mb-1">Significant (p &lt; 0.05)</p>
+              <div id="sigList" class="text-xs space-y-0.5"></div>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-gray-400 mb-1">Not Significant</p>
+              <div id="nsigList" class="text-xs space-y-0.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formula -->
+        <div class="bg-green-50 rounded-lg shadow-sm p-5 border border-green-200">
+          <h3 class="text-base font-bold text-green-800 mb-3">Adjusted R&sup2; Formula</h3>
+          <div class="bg-white p-4 rounded-lg text-center font-mono text-lg mb-3 border border-green-100">
+            Adj R&sup2; = 1 &minus; (1 &minus; R&sup2;) &times; <sup>(n&minus;1)</sup>&frasl;<sub>(n&minus;p&minus;1)</sub>
+          </div>
+          <div class="bg-green-100 rounded-lg p-4 text-sm text-green-900 leading-relaxed">
+            <p class="font-semibold mb-1">In plain English:</p>
+            <p>Adjusted R&sup2; = R&sup2; <strong>minus a penalty</strong>. The penalty grows with the number of predictors (p). If a new variable barely improves R&sup2;, the penalty can outweigh the gain &mdash; making Adjusted R&sup2; go <em>down</em>.</p>
+          </div>
+          <div class="mt-3 text-xs text-green-700">
+            <p><strong>n</strong> = sample size &nbsp;&bull;&nbsp; <strong>p</strong> = number of predictors (not counting the intercept)</p>
+          </div>
+        </div>
+
+        <!-- Interpretation -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-1">Interpretation</h3>
+          <p class="text-sm text-gray-600 leading-relaxed" id="interpText">The "Good Model" is loaded. Notice how both R&sup2; and Adjusted R&sup2; climb together when useful variables are added.</p>
+        </div>
+
+        <!-- Key Terms -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Key Terms</h3>
+          <div class="text-sm text-gray-600 space-y-3 leading-relaxed">
+            <p><strong>R-squared (R&sup2;):</strong> The proportion of variance in ADR explained by the model. Always between 0 and 1. Always increases (or stays the same) when you add a variable.</p>
+            <p><strong>Adjusted R&sup2;:</strong> R&sup2; with a penalty for the number of predictors. Can <em>decrease</em> if a new variable does not improve the model enough to justify the added complexity.</p>
+            <p><strong>Overfitting:</strong> A model that captures noise instead of signal. High R&sup2; but poor predictions on new data. Adjusted R&sup2; helps detect this.</p>
+            <p><strong>Parsimony:</strong> The principle that simpler models are preferred unless complexity is justified by significantly better fit.</p>
+            <p><strong>Degrees of Freedom:</strong> The number of independent observations available for estimating parameters. Adding predictors uses up degrees of freedom, which is the source of the Adjusted R&sup2; penalty.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // Variable Specifications
+    // ============================================================
+    const varSpecs = {
+      season: { name: 'Season', type: 'dummy_set', field: 'season', baseline: 'Low', label: 'Season' },
+      channel: { name: 'Channel', type: 'dummy_set', field: 'booking_channel', baseline: 'Direct', label: 'Channel' },
+      room_type: { name: 'Room', type: 'dummy_set', field: 'room_type', baseline: 'Standard', label: 'Room Type' },
+      lead_time: { name: 'lead_time', type: 'numeric', field: 'lead_time', label: 'lead_time' },
+      nights: { name: 'nights', type: 'numeric', field: 'nights', label: 'nights' },
+      review_score: { name: 'review_score', type: 'numeric', field: 'review_score', label: 'review_score' },
+      special_requests: { name: 'special_requests', type: 'numeric', field: 'special_requests', label: 'special_requests' },
+      is_repeat_guest: { name: 'is_repeat_guest', type: 'binary', field: 'is_repeat_guest', label: 'is_repeat_guest' },
+      meal_plan: { name: 'Meal', type: 'dummy_set', field: 'meal_plan', baseline: 'RO', label: 'Meal Plan' },
+      children: { name: 'children', type: 'numeric', field: 'children', label: 'children' },
+      adults: { name: 'adults', type: 'numeric', field: 'adults', label: 'adults' }
+    };
+
+    let history = [];
+    let dualChart = null;
+    let prevAdjR2 = null;
+    let varOrder = []; // tracks the order variables were toggled on
+
+    // ============================================================
+    // Core Functions
+    // ============================================================
+
+    function getActiveVars() {
+      const vars = [];
+      document.querySelectorAll('.adj-toggle').forEach(el => {
+        if (el.checked) vars.push(el.dataset.var);
+      });
+      return vars;
+    }
+
+    // Rebuild the history array from varOrder (incremental models)
+    function rebuildHistory() {
+      history = [];
+      prevAdjR2 = null;
+      for (let i = 0; i < varOrder.length; i++) {
+        const activeVars = varOrder.slice(0, i + 1);
+        const useReview = activeVars.includes('review_score');
+        const data = useReview ? HOTEL_DATA.filter(d => d.review_score !== null) : HOTEL_DATA;
+        const specs = activeVars.map(v => varSpecs[v]);
+        const y = data.map(d => d.ADR);
+        const { X, varNames } = buildDesignMatrix(data, specs);
+        const result = olsRegression(y, X, varNames);
+        if (result) {
+          history.push({
+            vars: [...activeVars],
+            R2: result.R2,
+            adjR2: result.adjR2,
+            label: varSpecs[varOrder[i]]?.label || varOrder[i],
+            nPred: result.p - 1
+          });
+          prevAdjR2 = result.adjR2;
+        }
+      }
+    }
+
+    function runModel() {
+      const activeVars = getActiveVars();
+      if (activeVars.length === 0) {
+        document.getElementById('scoreR2').textContent = '\u2014';
+        document.getElementById('scoreAdjR2').textContent = '\u2014';
+        document.getElementById('scoreF').textContent = '\u2014';
+        document.getElementById('scoreP').textContent = '0';
+        document.getElementById('adjR2Arrow').innerHTML = '';
+        document.getElementById('sigList').innerHTML = '';
+        document.getElementById('nsigList').innerHTML = '';
+        document.getElementById('interpText').textContent = 'Add predictors to build a model.';
+        document.getElementById('dropWarning').classList.add('hidden');
+        resetAdjR2Card();
+        updateCalloutNeutral('Add variables to see how each one affects R\u00B2 and Adjusted R\u00B2.');
+        // Clear the chart and history
+        if (dualChart) { dualChart.destroy(); dualChart = null; }
+        document.getElementById('historyBody').innerHTML = '<tr><td colspan="5" class="py-3 text-gray-400 text-center">Add predictors to see history...</td></tr>';
+        return;
+      }
+
+      const useReview = activeVars.includes('review_score');
+      let data = useReview ? HOTEL_DATA.filter(d => d.review_score !== null) : HOTEL_DATA;
+
+      const specs = activeVars.map(v => varSpecs[v]);
+      const y = data.map(d => d.ADR);
+      const { X, varNames } = buildDesignMatrix(data, specs);
+      const result = olsRegression(y, X, varNames);
+
+      if (!result) {
+        document.getElementById('interpText').textContent = 'Model singular. Try different variables.';
+        return;
+      }
+
+      // Update scorecard
+      document.getElementById('scoreR2').textContent = (result.R2 * 100).toFixed(1) + '%';
+      document.getElementById('scoreAdjR2').textContent = (result.adjR2 * 100).toFixed(1) + '%';
+      document.getElementById('scoreF').textContent = result.Fstat.toFixed(1);
+      document.getElementById('scoreP').textContent = (result.p - 1).toString();
+
+      // Adj R2 arrow and card styling based on last history step
+      const arrowEl = document.getElementById('adjR2Arrow');
+      const dropWarning = document.getElementById('dropWarning');
+
+      if (history.length >= 2) {
+        const diff = history[history.length - 1].adjR2 - history[history.length - 2].adjR2;
+        if (diff < -0.0001) {
+          arrowEl.innerHTML = '<span class="text-red-600 text-2xl">\u2193 ' + (diff * 100).toFixed(2) + '%</span>';
+          document.getElementById('adjR2Card').className = 'text-center p-4 bg-red-50 rounded-xl border-2 border-red-400 transition-all duration-300';
+          document.getElementById('scoreAdjR2').className = 'text-4xl font-black text-red-600';
+          dropWarning.classList.remove('hidden');
+        } else if (diff > 0.0001) {
+          arrowEl.innerHTML = '<span class="text-green-600 text-lg">\u2191 +' + (diff * 100).toFixed(2) + '%</span>';
+          resetAdjR2Card();
+          dropWarning.classList.add('hidden');
+        } else {
+          arrowEl.innerHTML = '<span class="text-gray-500 text-sm">\u2192 no change</span>';
+          resetAdjR2Card();
+          dropWarning.classList.add('hidden');
+        }
+      } else {
+        arrowEl.innerHTML = '';
+        resetAdjR2Card();
+        dropWarning.classList.add('hidden');
+      }
+
+      // Significant vs not
+      const sigHtml = [], nsigHtml = [];
+      for (let i = 1; i < result.varNames.length; i++) {
+        if (result.pValues[i] < 0.05) {
+          sigHtml.push('<div class="text-green-700">' + result.varNames[i] + ' (p=' + formatP(result.pValues[i]) + ')</div>');
+        } else {
+          nsigHtml.push('<div class="text-gray-500">' + result.varNames[i] + ' (p=' + formatP(result.pValues[i]) + ')</div>');
+        }
+      }
+      document.getElementById('sigList').innerHTML = sigHtml.join('') || '<div class="text-gray-400">None</div>';
+      document.getElementById('nsigList').innerHTML = nsigHtml.join('') || '<div class="text-gray-400">None</div>';
+
+      updateHistoryTable();
+      updateDualLineChart();
+      updateCallout(result);
+      updateInterpretation(result, activeVars);
+    }
+
+    function resetAdjR2Card() {
+      const adjCard = document.getElementById('adjR2Card');
+      adjCard.className = 'text-center p-4 bg-green-50 rounded-xl border-2 border-green-200 transition-all duration-300';
+      document.getElementById('scoreAdjR2').className = 'text-4xl font-black text-green-700';
+    }
+
+    // ============================================================
+    // History Table
+    // ============================================================
+
+    function updateHistoryTable() {
+      const tbody = document.getElementById('historyBody');
+      if (history.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-3 text-gray-400 text-center">Add predictors to see history...</td></tr>';
+        return;
+      }
+      let html = '';
+      history.forEach((h, i) => {
+        const r2Str = (h.R2 * 100).toFixed(2);
+        const adjStr = (h.adjR2 * 100).toFixed(2);
+        let changeStr = '';
+        let rowClass = '';
+        if (i > 0) {
+          const diff = h.adjR2 - history[i - 1].adjR2;
+          if (diff < -0.0001) {
+            changeStr = '<span class="text-red-600 font-bold">\u2193 ' + (diff * 100).toFixed(3) + '%</span>';
+            rowClass = 'bg-red-50';
+          } else {
+            changeStr = '<span class="text-green-600">+' + (diff * 100).toFixed(3) + '%</span>';
+          }
+        } else {
+          changeStr = '<span class="text-gray-400">&mdash;</span>';
+        }
+        html += '<tr class="border-b border-gray-100 ' + rowClass + '">' +
+          '<td class="py-1.5 pr-2 font-mono text-gray-500">' + (i + 1) + '</td>' +
+          '<td class="py-1.5 pr-2 font-medium">' + h.label + '</td>' +
+          '<td class="py-1.5 pr-2 text-right font-mono text-blue-700">' + r2Str + '%</td>' +
+          '<td class="py-1.5 pr-2 text-right font-mono ' + (rowClass ? 'text-red-600 font-bold' : 'text-green-700') + '">' + adjStr + '%</td>' +
+          '<td class="py-1.5 text-right">' + changeStr + '</td>' +
+          '</tr>';
+      });
+      tbody.innerHTML = html;
+    }
+
+    // ============================================================
+    // Dual-Line Chart
+    // ============================================================
+
+    function updateDualLineChart() {
+      if (history.length === 0) return;
+
+      const labels = history.map((h, i) => (i + 1) + '. ' + h.label);
+      const r2Data = history.map(h => h.R2 * 100);
+      const adjData = history.map(h => h.adjR2 * 100);
+
+      const ctx = document.getElementById('dualLineChart').getContext('2d');
+      if (dualChart) dualChart.destroy();
+      dualChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'R\u00B2',
+              data: r2Data,
+              borderColor: '#3b82f6',
+              backgroundColor: 'rgba(59, 130, 246, 0.08)',
+              borderWidth: 4,
+              pointRadius: 8,
+              pointHoverRadius: 10,
+              pointBackgroundColor: '#3b82f6',
+              pointBorderColor: '#fff',
+              pointBorderWidth: 2,
+              fill: false,
+              tension: 0.15
+            },
+            {
+              label: 'Adjusted R\u00B2',
+              data: adjData,
+              borderColor: '#22c55e',
+              backgroundColor: 'rgba(34, 197, 94, 0.08)',
+              borderWidth: 4,
+              pointRadius: 8,
+              pointHoverRadius: 10,
+              pointBackgroundColor: adjData.map((v, i) => {
+                if (i > 0 && v < adjData[i - 1]) return '#ef4444';
+                return '#22c55e';
+              }),
+              pointBorderColor: adjData.map((v, i) => {
+                if (i > 0 && v < adjData[i - 1]) return '#fee2e2';
+                return '#fff';
+              }),
+              pointBorderWidth: 2,
+              fill: false,
+              tension: 0.15
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { font: { size: 13, weight: 'bold' }, padding: 16, usePointStyle: true, pointStyleWidth: 20 }
+            },
+            tooltip: {
+              titleFont: { size: 13 },
+              bodyFont: { size: 13 },
+              callbacks: {
+                label: function(ctx) { return ctx.dataset.label + ': ' + ctx.raw.toFixed(2) + '%'; }
+              }
+            },
+            datalabels: {
+              display: true,
+              align: function(context) {
+                return context.datasetIndex === 0 ? 'top' : 'bottom';
+              },
+              offset: 8,
+              color: function(context) {
+                if (context.datasetIndex === 1 && context.dataIndex > 0) {
+                  const data = context.dataset.data;
+                  if (data[context.dataIndex] < data[context.dataIndex - 1]) return '#ef4444';
+                }
+                return context.datasetIndex === 0 ? '#3b82f6' : '#16a34a';
+              },
+              font: { size: 10, weight: 'bold' },
+              formatter: function(value, context) {
+                if (context.datasetIndex === 0) return '';
+                return history[context.dataIndex]?.label || '';
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { maxRotation: 45, font: { size: 11 } },
+              grid: { color: 'rgba(0,0,0,0.05)' }
+            },
+            y: {
+              title: { display: true, text: 'Percentage (%)', font: { size: 12 } },
+              beginAtZero: false,
+              grid: { color: 'rgba(0,0,0,0.06)' },
+              ticks: { font: { size: 11 } }
+            }
+          }
+        },
+        plugins: [ChartDataLabels]
+      });
+    }
+
+    // ============================================================
+    // Callout Box
+    // ============================================================
+
+    function updateCalloutNeutral(msg) {
+      const box = document.getElementById('calloutBox');
+      box.className = 'p-5 rounded-lg border-2 transition-all duration-300 bg-gray-50 border-gray-200';
+      document.getElementById('calloutText').innerHTML = '<span class="text-gray-600">' + msg + '</span>';
+    }
+
+    function updateCallout(result) {
+      const box = document.getElementById('calloutBox');
+      if (history.length < 2) {
+        box.className = 'p-5 rounded-lg border-2 transition-all duration-300 bg-green-50 border-green-200';
+        document.getElementById('calloutText').innerHTML =
+          '<span class="text-green-800">First variable added: <strong>' + history[0].label + '</strong> &mdash; R\u00B2 = ' +
+          (history[0].R2 * 100).toFixed(2) + '%, Adj R\u00B2 = ' + (history[0].adjR2 * 100).toFixed(2) + '%</span>';
+        return;
+      }
+
+      const last = history[history.length - 1];
+      const prev = history[history.length - 2];
+      const r2Diff = last.R2 - prev.R2;
+      const adjDiff = last.adjR2 - prev.adjR2;
+
+      if (adjDiff < -0.0001) {
+        box.className = 'p-5 rounded-lg border-2 transition-all duration-300 bg-red-50 border-red-400';
+        document.getElementById('calloutText').innerHTML =
+          '<span class="text-red-800 text-base"><strong>Adding "' + last.label + '":</strong> R\u00B2 +' +
+          (r2Diff * 100).toFixed(3) + '%, Adj R\u00B2 <strong class="text-red-600 text-lg">' +
+          (adjDiff * 100).toFixed(3) + '%</strong></span>' +
+          '<br><span class="text-red-700 font-bold text-base mt-1 inline-block">OVERFITTING WARNING: Variable adds noise, not signal. The complexity penalty outweighs the tiny fit improvement.</span>';
+      } else {
+        box.className = 'p-5 rounded-lg border-2 transition-all duration-300 bg-green-50 border-green-200';
+        document.getElementById('calloutText').innerHTML =
+          '<span class="text-green-800 text-base"><strong>Adding "' + last.label + '":</strong> R\u00B2 +' +
+          (r2Diff * 100).toFixed(3) + '%, Adj R\u00B2 +' +
+          (adjDiff * 100).toFixed(3) + '% &mdash; Variable contributes meaningfully.</span>';
+      }
+    }
+
+    // ============================================================
+    // Interpretation
+    // ============================================================
+
+    function updateInterpretation(result, activeVars) {
+      let text = '';
+      const nPred = result.p - 1;
+
+      if (nPred <= 3) {
+        text = 'Model with ' + nPred + ' predictors explains ' + (result.R2 * 100).toFixed(1) + '% of ADR variance. Add more relevant variables to improve the model.';
+      } else if (activeVars.includes('children') || activeVars.includes('adults')) {
+        const useless = [];
+        if (activeVars.includes('children')) useless.push('children');
+        if (activeVars.includes('adults')) useless.push('adults');
+        text = 'Note: "' + useless.join('" and "') + '" ' + (useless.length > 1 ? 'are' : 'is') + ' likely not a true driver of ADR. If Adjusted R\u00B2 dropped, that confirms the variable adds more complexity than explanatory power.';
+      } else if (activeVars.includes('review_score') && activeVars.includes('room_type')) {
+        text = 'Warning: review_score and room_type are correlated (guests rate better rooms higher). Including both may cause multicollinearity \u2014 see the Multicollinearity Explorer tool for details.';
+      } else {
+        text = 'Model with ' + nPred + ' predictors: R\u00B2 = ' + (result.R2 * 100).toFixed(1) + '%, Adj R\u00B2 = ' + (result.adjR2 * 100).toFixed(1) + '%. The gap of ' + ((result.R2 - result.adjR2) * 100).toFixed(2) + '% reflects the complexity penalty for ' + nPred + ' predictors with n=' + result.n + '.';
+      }
+      document.getElementById('interpText').textContent = text;
+    }
+
+    // ============================================================
+    // Quick Builds
+    // ============================================================
+
+    function quickBuild(name) {
+      const toggles = document.querySelectorAll('.adj-toggle');
+      toggles.forEach(t => t.checked = false);
+
+      const builds = {
+        season: ['season'],
+        season_channel: ['season', 'channel'],
+        good: ['season', 'channel', 'room_type', 'lead_time', 'nights', 'meal_plan', 'is_repeat_guest'],
+        everything: ['season', 'channel', 'room_type', 'lead_time', 'nights', 'meal_plan', 'is_repeat_guest', 'review_score', 'special_requests', 'children', 'adults'],
+        clear: []
+      };
+
+      const vars = builds[name] || [];
+      vars.forEach(v => {
+        const el = document.querySelector('[data-var="' + v + '"]');
+        if (el) el.checked = true;
+      });
+
+      varOrder = [...vars];
+      rebuildHistory();
+      runModel();
+    }
+
+    // ============================================================
+    // Event Listeners & Auto-Load
+    // ============================================================
+
+    document.querySelectorAll('.adj-toggle').forEach(el => {
+      el.addEventListener('change', function() {
+        const v = this.dataset.var;
+        if (this.checked) {
+          if (!varOrder.includes(v)) varOrder.push(v);
+        } else {
+          varOrder = varOrder.filter(x => x !== v);
+        }
+        rebuildHistory();
+        runModel();
+      });
+    });
+
+    // Auto-run "Good Model" on page load so the chart is not empty
+    window.addEventListener('DOMContentLoaded', function() {
+      quickBuild('good');
+    });
+  </script>
+</body>
+</html>

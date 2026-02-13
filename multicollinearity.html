@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multicollinearity Explorer | BDDM Session 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ols.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="font-bold text-gray-800">Session 3 Tools</span>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <a href="index.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Home</a>
+          <a href="confounding-reveal.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Confounding</a>
+          <a href="ovb-explorer.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">OVB Explorer</a>
+          <a href="multicollinearity.html" class="px-3 py-1 rounded-full bg-yellow-600 text-white font-medium">Multicollinearity</a>
+          <a href="adjusted-r2.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Adjusted R&sup2;</a>
+          <a href="ceteris-paribus.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Ceteris Paribus</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto p-4">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm p-4 mb-4">
+      <h1 class="text-2xl font-bold text-gray-800 mb-1">Multicollinearity Explorer</h1>
+      <p class="text-gray-600">When predictors are correlated, coefficients become unstable and standard errors inflate. Compare models to see the effect.</p>
+    </div>
+
+    <!-- Activity Box -->
+    <div class="bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm p-5 mb-4">
+      <h2 class="text-lg font-bold text-blue-800 mb-3">Activity: What happens when predictors are correlated?</h2>
+      <div class="space-y-2 text-blue-900 text-sm leading-relaxed">
+        <p><strong>The problem:</strong> In our hotel data, <em>review_score</em> and <em>room_type</em> are correlated &mdash; guests rate better rooms higher. When we put <strong>both</strong> in the same regression, they compete to explain the same variation in ADR. This makes their individual coefficient estimates unreliable.</p>
+        <p><strong>This tool compares three regression models</strong> (all also include season, channel, and lead_time as controls):</p>
+        <div class="ml-4 space-y-1">
+          <p><span class="inline-block w-4 h-4 rounded-sm mr-2 align-middle" style="background:rgba(234,179,8,0.6)"></span><strong>Model A</strong> = room_type <strong>+</strong> review_score (both correlated predictors together)</p>
+          <p><span class="inline-block w-4 h-4 rounded-sm mr-2 align-middle" style="background:rgba(59,130,246,0.6)"></span><strong>Model B</strong> = room_type only (review_score removed)</p>
+          <p><span class="inline-block w-4 h-4 rounded-sm mr-2 align-middle" style="background:rgba(34,197,94,0.6)"></span><strong>Model C</strong> = review_score only (room_type removed)</p>
+        </div>
+        <p class="pt-2"><strong>What to look for:</strong></p>
+        <div class="ml-4 space-y-1">
+          <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-6 h-6 text-center leading-6 mr-1 text-xs">1</span> In the <strong>bottom chart</strong>, look at the <strong class="text-red-700">yellow error bars</strong> (Model A) vs the blue/green ones (Models B &amp; C). Yellow bars are much taller &mdash; that&rsquo;s the uncertainty from multicollinearity.</p>
+          <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-6 h-6 text-center leading-6 mr-1 text-xs">2</span> Check the <strong>VIF Dashboard</strong> on the right. VIF &gt; 5 means the standard error is inflated by more than 2&times;.</p>
+          <p><span class="inline-block bg-blue-600 text-white font-bold rounded-full w-6 h-6 text-center leading-6 mr-1 text-xs">3</span> Drag the <strong>correlation slider LEFT toward 0</strong>. Watch the yellow error bars shrink to match the others as multicollinearity disappears.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Key Insight Callout -->
+    <div class="bg-amber-50 border-2 border-amber-400 rounded-lg shadow-sm p-5 mb-4">
+      <h2 class="text-lg font-bold text-amber-800 mb-2">Key Insight</h2>
+      <p class="text-amber-900 text-base leading-relaxed">Multicollinearity does <strong>NOT</strong> reduce R&sup2; or prediction accuracy. It <strong>ONLY</strong> affects individual coefficient estimates and their standard errors. The model as a whole still works &mdash; you just can&rsquo;t reliably interpret individual predictor effects.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- LEFT: Controls -->
+      <div class="lg:col-span-3 space-y-3">
+        <!-- Correlation Slider -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Correlation Strength</h3>
+          <p class="text-xs text-gray-600 mb-3">Simulated correlation between <strong>review_score</strong> and <strong>room_type</strong>. Drag left to reduce, right to increase.</p>
+          <div class="relative mb-2">
+            <input type="range" id="corrSlider" min="0" max="1" step="0.05" value="0.70" class="w-full accent-yellow-500">
+            <!-- Reference mark for actual data correlation -->
+            <div id="actualCorrMark" class="absolute top-0" style="pointer-events:none;">
+              <div class="w-0.5 h-5 bg-blue-500 mx-auto"></div>
+              <div class="text-center text-xs text-blue-600 font-medium whitespace-nowrap" style="transform:translateX(-50%); margin-left:1px;">actual data</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs text-gray-400">0 (no correlation)</span>
+            <span id="corrVal" class="text-lg font-mono font-bold text-yellow-700">0.70</span>
+            <span class="text-xs text-gray-400">1.0 (perfect)</span>
+          </div>
+          <p class="text-xs text-gray-500 mt-2" id="actualCorr"></p>
+        </div>
+
+        <!-- VIF Threshold -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">VIF Alert Threshold</h3>
+          <div class="flex gap-2">
+            <button class="vif-thresh px-3 py-1 text-sm rounded border-2" data-val="3">3</button>
+            <button class="vif-thresh px-3 py-1 text-sm rounded border-2 border-yellow-400 bg-yellow-50" data-val="5">5</button>
+            <button class="vif-thresh px-3 py-1 text-sm rounded border-2" data-val="10">10</button>
+          </div>
+          <p class="text-xs text-gray-400 mt-1">VIF above threshold signals concern</p>
+        </div>
+
+        <!-- Info -->
+        <div class="bg-gray-50 rounded-lg shadow-sm p-3 text-xs text-gray-500">
+          <p>Using non-cancelled bookings only (those with review_score)</p>
+          <p id="nInfo" class="mt-1"></p>
+        </div>
+      </div>
+
+      <!-- CENTER: Charts -->
+      <div class="lg:col-span-5 space-y-4">
+        <!-- Scatter: review vs room_type -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Review Score vs Room Type</h3>
+          <div style="height: 280px;">
+            <canvas id="scatterChart"></canvas>
+          </div>
+          <p class="text-sm font-medium text-gray-700 mt-2" id="corrDisplay"></p>
+        </div>
+
+        <!-- Coefficient comparison -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-1">Coefficient Comparison: Does Adding Both Predictors Make Estimates Unstable?</h3>
+          <p class="text-xs text-gray-600 mb-2">Each variable&rsquo;s coefficient in all 3 models. The <strong class="text-yellow-600">vertical lines</strong> are 95% confidence intervals &mdash; <strong>taller = more uncertainty</strong>. When Model A (yellow) has much taller bars than B/C, that&rsquo;s multicollinearity inflating the standard errors.</p>
+          <div style="height: 320px;">
+            <canvas id="compareChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Results -->
+      <div class="lg:col-span-4 space-y-4">
+        <!-- VIF Dashboard -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-3">VIF Dashboard (Model A)</h3>
+          <div id="vifDashboard"></div>
+          <div class="mt-3 pt-2 border-t border-gray-200">
+            <div class="flex items-center gap-3 text-xs text-gray-500 flex-wrap">
+              <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-green-500"></span> 1&ndash;3 OK</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-yellow-500"></span> 3&ndash;5 Moderate</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-orange-500"></span> 5&ndash;10 High</span>
+              <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 rounded-sm bg-red-600"></span> 10+ Severe</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interpretation Panel -->
+        <div id="interpPanel" class="rounded-lg shadow-sm p-5">
+          <h3 id="interpTitle" class="text-base font-bold mb-2">Interpretation</h3>
+          <p class="text-base leading-relaxed" id="interpText"></p>
+        </div>
+
+        <!-- Stability Table -->
+        <div class="bg-white rounded-lg shadow-sm p-4 overflow-x-auto">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Coefficient Stability</h3>
+          <p class="text-xs text-gray-500 mb-2">SE cells highlighted in red where SE in Model A is inflated &gt;50% vs the single-predictor model.</p>
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="bg-gray-50 text-gray-500">
+                <th class="p-1 text-left">Variable</th>
+                <th class="p-1 text-right">Model A</th>
+                <th class="p-1 text-right">SE(A)</th>
+                <th class="p-1 text-right">Model B</th>
+                <th class="p-1 text-right">SE(B)</th>
+                <th class="p-1 text-right">Model C</th>
+                <th class="p-1 text-right">SE(C)</th>
+              </tr>
+            </thead>
+            <tbody id="stabilityTable"></tbody>
+          </table>
+        </div>
+
+        <!-- What to Do -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">What To Do About Multicollinearity</h3>
+          <div class="text-xs text-gray-600 space-y-2">
+            <p><strong>1. Drop one predictor</strong> based on business logic. If room_type is more actionable than review_score, keep room_type.</p>
+            <p><strong>2. Combine into composite</strong> if the predictors measure the same underlying concept.</p>
+            <p><strong>3. Accept wider CIs</strong> if you need both predictors for theoretical reasons. The overall model fit (R&sup2;, F-stat) is usually unaffected.</p>
+            <p><strong>4. Collect more data</strong> to reduce standard errors across the board.</p>
+          </div>
+        </div>
+
+        <!-- Terminology -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Key Terms</h3>
+          <div class="text-xs text-gray-600 space-y-2">
+            <p><strong>Multicollinearity:</strong> When two or more predictors are highly correlated, making it difficult to isolate their individual effects.</p>
+            <p><strong>VIF (Variance Inflation Factor):</strong> Measures how much a coefficient's variance is inflated due to collinearity. VIF = 1/(1&minus;R&sup2;&#11388;) where R&sup2;&#11388; is from regressing predictor j on all other predictors.</p>
+            <p><strong>Standard Error:</strong> The estimated uncertainty of a coefficient. Higher SE = wider confidence interval = less precise estimate.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Use non-cancelled data only
+    let baseData = getNonCancelled();
+    let workingData = null;
+    let scatterChart = null;
+    let compareChart = null;
+    let vifThreshold = 5;
+
+    // Numeric room type for correlation
+    const roomNumeric = { Standard: 88, Superior: 128, Deluxe: 178, Suite: 268 };
+
+    // Compute actual correlation
+    const actualRoomVals = baseData.map(d => roomNumeric[d.room_type]);
+    const actualReviewVals = baseData.map(d => d.review_score);
+    const actualCorr = correlation(actualRoomVals, actualReviewVals);
+    document.getElementById('actualCorr').textContent = 'Actual data correlation: r = ' + actualCorr.toFixed(3);
+    document.getElementById('nInfo').textContent = 'n = ' + baseData.length + ' non-cancelled bookings';
+
+    // Position the actual correlation reference mark on the slider
+    function positionActualCorrMark() {
+      const slider = document.getElementById('corrSlider');
+      const mark = document.getElementById('actualCorrMark');
+      const pct = actualCorr; // 0 to 1
+      // Account for slider thumb width (~16px)
+      const sliderWidth = slider.offsetWidth;
+      const thumbHalf = 8;
+      const leftPx = thumbHalf + pct * (sliderWidth - 2 * thumbHalf);
+      mark.style.left = leftPx + 'px';
+    }
+    // Position on load and resize
+    window.addEventListener('load', positionActualCorrMark);
+    window.addEventListener('resize', positionActualCorrMark);
+    setTimeout(positionActualCorrMark, 100);
+
+    // Control specs (always included)
+    const controlSpecs = [
+      { name: 'Season', type: 'dummy_set', field: 'season', baseline: 'Low' },
+      { name: 'Channel', type: 'dummy_set', field: 'booking_channel', baseline: 'Direct' },
+      { name: 'lead_time', type: 'numeric', field: 'lead_time' }
+    ];
+
+    const roomSpec = { name: 'Room', type: 'dummy_set', field: 'room_type', baseline: 'Standard' };
+    const reviewSpec = { name: 'review_score', type: 'numeric', field: 'review_score' };
+
+    // Generate data with controlled correlation
+    function generateData(targetCorr) {
+      if (targetCorr === 0) {
+        // Use actual data
+        workingData = baseData.map(d => ({...d}));
+      } else {
+        // Blend predicted review_score (from room_type) with random noise
+        // to achieve desired correlation
+        const roomVals = baseData.map(d => roomNumeric[d.room_type]);
+        const reviewVals = baseData.map(d => d.review_score);
+        const meanReview = mean(reviewVals);
+        const sdReview = Math.sqrt(reviewVals.reduce((s, v) => s + (v - meanReview) ** 2, 0) / (reviewVals.length - 1));
+        const meanRoom = mean(roomVals);
+        const sdRoom = Math.sqrt(roomVals.reduce((s, v) => s + (v - meanRoom) ** 2, 0) / (roomVals.length - 1));
+
+        // Standardize room values
+        const roomStd = roomVals.map(v => (v - meanRoom) / sdRoom);
+
+        // Generate review scores with target correlation
+        workingData = baseData.map((d, i) => {
+          const predicted = roomStd[i] * targetCorr;
+          const noise = randomNormal(0, Math.sqrt(1 - targetCorr * targetCorr));
+          const newStd = predicted + noise;
+          let newReview = meanReview + newStd * sdReview;
+          // Clamp to reasonable range
+          newReview = Math.max(5.0, Math.min(10.0, newReview));
+          newReview = Math.round(newReview * 10) / 10;
+          return { ...d, review_score: newReview };
+        });
+      }
+    }
+
+    function runAllModels() {
+      const corrVal = parseFloat(document.getElementById('corrSlider').value);
+      generateData(corrVal);
+      document.getElementById('corrVal').textContent = corrVal.toFixed(2);
+
+      const y = workingData.map(d => d.ADR);
+
+      // Model A: room_type + review_score + controls
+      const specsA = [roomSpec, reviewSpec, ...controlSpecs];
+      const { X: XA, varNames: vnA } = buildDesignMatrix(workingData, specsA);
+      const resultA = olsRegression(y, XA, vnA);
+
+      // Model B: room_type + controls (no review)
+      const specsB = [roomSpec, ...controlSpecs];
+      const { X: XB, varNames: vnB } = buildDesignMatrix(workingData, specsB);
+      const resultB = olsRegression(y, XB, vnB);
+
+      // Model C: review_score + controls (no room_type)
+      const specsC = [reviewSpec, ...controlSpecs];
+      const { X: XC, varNames: vnC } = buildDesignMatrix(workingData, specsC);
+      const resultC = olsRegression(y, XC, vnC);
+
+      // Compute VIFs for Model A
+      let vifs = null;
+      if (resultA) {
+        vifs = computeVIF(XA, vnA);
+      }
+
+      updateScatter();
+      updateVIFDashboard(vifs);
+      updateCompareChart(resultA, resultB, resultC);
+      updateStabilityTable(resultA, resultB, resultC);
+      updateInterpretation(resultA, resultB, resultC, vifs, corrVal);
+    }
+
+    function updateScatter() {
+      const roomColors = { Standard: '#6b7280', Superior: '#3b82f6', Deluxe: '#8b5cf6', Suite: '#f59e0b' };
+
+      const datasets = Object.keys(roomColors).map(rt => ({
+        label: rt,
+        data: workingData.filter(d => d.room_type === rt).map(d => ({
+          x: roomNumeric[d.room_type] + (Math.random() - 0.5) * 20,
+          y: d.review_score
+        })),
+        backgroundColor: roomColors[rt] + '80',
+        borderColor: roomColors[rt],
+        pointRadius: 4,
+        showLine: false
+      }));
+
+      const ctx = document.getElementById('scatterChart').getContext('2d');
+      if (scatterChart) scatterChart.destroy();
+      scatterChart = new Chart(ctx, {
+        type: 'scatter',
+        data: { datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { usePointStyle: true, font: { size: 11 } } } },
+          scales: {
+            x: { title: { display: true, text: 'Room Type (base rate \u20AC)' }, ticks: { callback: v => { if (v === 88) return 'Std'; if (v === 128) return 'Sup'; if (v === 178) return 'Dlx'; if (v === 268) return 'Suite'; return ''; } } },
+            y: { title: { display: true, text: 'Review Score' }, min: 4, max: 11 }
+          }
+        }
+      });
+
+      // Show correlation
+      const rv = workingData.map(d => roomNumeric[d.room_type]);
+      const sv = workingData.map(d => d.review_score);
+      const r = correlation(rv, sv);
+      document.getElementById('corrDisplay').textContent = 'Pearson r = ' + r.toFixed(3);
+    }
+
+    function updateVIFDashboard(vifs) {
+      const container = document.getElementById('vifDashboard');
+      if (!vifs) { container.innerHTML = '<p class="text-gray-400 text-sm">No VIF data</p>'; return; }
+
+      let html = '';
+      vifs.forEach(v => {
+        let barColor, statusText, barWidthPct;
+        if (v.vif < 3) {
+          barColor = 'bg-green-500'; statusText = 'OK'; barWidthPct = Math.min((v.vif / 15) * 100, 100);
+        } else if (v.vif < 5) {
+          barColor = 'bg-yellow-500'; statusText = 'Moderate'; barWidthPct = Math.min((v.vif / 15) * 100, 100);
+        } else if (v.vif < 10) {
+          barColor = 'bg-orange-500'; statusText = 'High'; barWidthPct = Math.min((v.vif / 15) * 100, 100);
+        } else {
+          barColor = 'bg-red-600'; statusText = 'Severe'; barWidthPct = 100;
+        }
+
+        const alert = v.vif >= vifThreshold;
+        const alertClass = alert ? 'border-red-300 bg-red-50' : 'border-gray-100 bg-white';
+
+        html += `<div class="flex items-center gap-2 p-2 mb-1.5 rounded border ${alertClass}">
+          <div class="w-28 text-xs font-medium truncate ${alert ? 'text-red-700 font-bold' : 'text-gray-700'}">${v.name}</div>
+          <div class="flex-1 bg-gray-200 rounded-full h-4 relative overflow-hidden">
+            <div class="${barColor} h-full rounded-full transition-all duration-300" style="width:${barWidthPct}%"></div>
+            <!-- threshold marker -->
+            <div class="absolute top-0 h-full border-l-2 border-dashed border-gray-600" style="left:${Math.min((vifThreshold / 15) * 100, 100)}%"></div>
+          </div>
+          <div class="w-14 text-right font-mono text-sm font-bold ${alert ? 'text-red-600' : 'text-gray-700'}">${v.vif < 100 ? v.vif.toFixed(1) : v.vif.toFixed(0)}</div>
+        </div>`;
+      });
+      container.innerHTML = html;
+    }
+
+    function updateCompareChart(rA, rB, rC) {
+      // Find shared variables across models
+      const keyVars = ['Room_Superior', 'Room_Deluxe', 'Room_Suite', 'review_score',
+                       'Season_Peak', 'Season_Shoulder', 'Channel_OTA'];
+
+      const getCoefSE = (result, varName) => {
+        if (!result) return { coef: null, se: null };
+        let idx = result.varNames.indexOf(varName);
+        if (idx === -1) {
+          idx = result.varNames.findIndex(v => v.endsWith(varName) || v === varName);
+        }
+        if (idx === -1) return { coef: null, se: null };
+        return { coef: result.coefficients[idx], se: result.se[idx] };
+      };
+
+      const labels = keyVars.filter(v => {
+        const a = getCoefSE(rA, v);
+        const b = getCoefSE(rB, v);
+        const c = getCoefSE(rC, v);
+        return a.coef !== null || b.coef !== null || c.coef !== null;
+      });
+
+      const modelAData = labels.map(v => getCoefSE(rA, v).coef);
+      const modelBData = labels.map(v => getCoefSE(rB, v).coef);
+      const modelCData = labels.map(v => getCoefSE(rC, v).coef);
+      const modelASE = labels.map(v => getCoefSE(rA, v).se);
+      const modelBSE = labels.map(v => getCoefSE(rB, v).se);
+      const modelCSE = labels.map(v => getCoefSE(rC, v).se);
+
+      const ctx = document.getElementById('compareChart').getContext('2d');
+      if (compareChart) compareChart.destroy();
+      compareChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.map(l => l.replace('Room_', '').replace('Season_', '').replace('Channel_', '')),
+          datasets: [
+            { label: 'A: room + review (collinear)', data: modelAData, backgroundColor: 'rgba(234,179,8,0.6)', borderColor: '#eab308', borderWidth: 1 },
+            { label: 'B: room only', data: modelBData, backgroundColor: 'rgba(59,130,246,0.6)', borderColor: '#3b82f6', borderWidth: 1 },
+            { label: 'C: review only', data: modelCData, backgroundColor: 'rgba(34,197,94,0.6)', borderColor: '#22c55e', borderWidth: 1 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', labels: { font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const i = ctx.dataIndex;
+                  const ds = ctx.datasetIndex;
+                  const se = [modelASE, modelBSE, modelCSE][ds][i];
+                  const coef = ctx.raw;
+                  if (coef === null) return 'Not in model';
+                  return `${ctx.dataset.label}: ${coef.toFixed(2)} (SE: ${se ? se.toFixed(2) : 'N/A'})`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { ticks: { font: { size: 10 } } },
+            y: { title: { display: true, text: 'Coefficient' } }
+          }
+        },
+        plugins: [{
+          id: 'errorBarsCompare',
+          afterDraw(chart) {
+            const { ctx, scales: { x, y } } = chart;
+            ctx.save();
+            const seArrays = [modelASE, modelBSE, modelCSE];
+            const coefArrays = [modelAData, modelBData, modelCData];
+            const colors = ['#eab308', '#3b82f6', '#22c55e'];
+            const bandColors = ['rgba(234,179,8,0.15)', 'rgba(59,130,246,0.15)', 'rgba(34,197,94,0.15)'];
+
+            chart.data.datasets.forEach((ds, dsIdx) => {
+              const meta = chart.getDatasetMeta(dsIdx);
+              meta.data.forEach((bar, i) => {
+                const se = seArrays[dsIdx][i];
+                const coef = coefArrays[dsIdx][i];
+                if (se === null || coef === null) return;
+                const ci = 1.96 * se;
+                const xPos = bar.x;
+                const low = y.getPixelForValue(coef - ci);
+                const high = y.getPixelForValue(coef + ci);
+                const barHalfWidth = (bar.width || 20) / 2;
+                const capHalf = Math.max(barHalfWidth * 0.6, 6);
+
+                // Semi-transparent CI band behind the bar
+                ctx.fillStyle = bandColors[dsIdx];
+                ctx.fillRect(xPos - capHalf, Math.min(low, high), capHalf * 2, Math.abs(high - low));
+
+                // Vertical line
+                ctx.strokeStyle = colors[dsIdx];
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(xPos, low);
+                ctx.lineTo(xPos, high);
+                ctx.stroke();
+
+                // Horizontal caps
+                ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(xPos - capHalf, low); ctx.lineTo(xPos + capHalf, low); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(xPos - capHalf, high); ctx.lineTo(xPos + capHalf, high); ctx.stroke();
+              });
+            });
+            ctx.restore();
+          }
+        }]
+      });
+    }
+
+    function updateStabilityTable(rA, rB, rC) {
+      const getAll = (result, varName) => {
+        if (!result) return { coef: '-', se: '-', seNum: null };
+        let idx = result.varNames.indexOf(varName);
+        if (idx === -1) idx = result.varNames.findIndex(v => v.endsWith(varName) || v === varName);
+        if (idx === -1) return { coef: '-', se: '-', seNum: null };
+        return { coef: result.coefficients[idx].toFixed(2), se: result.se[idx].toFixed(2), seNum: result.se[idx] };
+      };
+
+      const vars = ['Intercept', 'Room_Superior', 'Room_Deluxe', 'Room_Suite', 'review_score',
+                     'Season_Peak', 'Season_Shoulder'];
+
+      let html = '';
+      vars.forEach(v => {
+        const a = getAll(rA, v);
+        const b = getAll(rB, v);
+        const c = getAll(rC, v);
+
+        // Highlight SE(A) cell if SE inflated >50% compared to the single-predictor model
+        let seAInflated = false;
+        if (a.seNum !== null && b.seNum !== null && a.seNum > b.seNum * 1.5) seAInflated = true;
+        if (a.seNum !== null && c.seNum !== null && a.seNum > c.seNum * 1.5) seAInflated = true;
+
+        const rowClass = seAInflated ? 'bg-red-50' : '';
+        const varClass = seAInflated ? 'font-bold text-red-700' : '';
+        const seAClass = seAInflated ? 'text-red-600 font-bold bg-red-100 rounded px-1' : '';
+
+        html += `<tr class="${rowClass} border-t">
+          <td class="p-1 ${varClass}">${v}</td>
+          <td class="p-1 text-right font-mono">${a.coef}</td>
+          <td class="p-1 text-right font-mono ${seAClass}">${a.se}</td>
+          <td class="p-1 text-right font-mono">${b.coef}</td>
+          <td class="p-1 text-right font-mono">${b.se}</td>
+          <td class="p-1 text-right font-mono">${c.coef}</td>
+          <td class="p-1 text-right font-mono">${c.se}</td>
+        </tr>`;
+      });
+      document.getElementById('stabilityTable').innerHTML = html;
+    }
+
+    function updateInterpretation(rA, rB, rC, vifs, corrVal) {
+      const panel = document.getElementById('interpPanel');
+      const title = document.getElementById('interpTitle');
+      const textEl = document.getElementById('interpText');
+
+      if (!vifs) {
+        panel.className = 'rounded-lg shadow-sm p-5 bg-gray-100';
+        title.className = 'text-base font-bold mb-2 text-gray-700';
+        textEl.className = 'text-base leading-relaxed text-gray-600';
+        textEl.textContent = 'No model data available.';
+        return;
+      }
+
+      const highVIF = vifs.filter(v => v.vif >= vifThreshold);
+
+      if (highVIF.length > 0) {
+        // WARNING state - red/orange background
+        panel.className = 'rounded-lg shadow-sm p-5 bg-red-50 border-2 border-red-300';
+        title.className = 'text-base font-bold mb-2 text-red-800';
+        title.textContent = 'WARNING: Multicollinearity Detected';
+        textEl.className = 'text-base leading-relaxed text-red-800';
+
+        // Find the worst VIF variable
+        const worst = highVIF.reduce((a, b) => a.vif > b.vif ? a : b);
+        const inflationFactor = Math.sqrt(worst.vif).toFixed(1);
+
+        // Check if the coefficient for worst variable could flip sign
+        let signNote = '';
+        if (rA && rB) {
+          const getCoef = (result, varName) => {
+            if (!result) return null;
+            let idx = result.varNames.indexOf(varName);
+            if (idx === -1) idx = result.varNames.findIndex(v => v.endsWith(varName) || v === varName);
+            if (idx === -1) return null;
+            return result.coefficients[idx];
+          };
+          const coefA = getCoef(rA, worst.name);
+          const coefB = getCoef(rB, worst.name);
+          const coefC = getCoef(rC, worst.name);
+          const refCoef = coefB !== null ? coefB : coefC;
+          if (coefA !== null && refCoef !== null && Math.sign(coefA) !== Math.sign(refCoef)) {
+            signNote = ' The coefficient even FLIPPED SIGN compared to the single-predictor model -- a classic multicollinearity symptom.';
+          }
+        }
+
+        let text = `VIF for ${worst.name} = ${worst.vif.toFixed(1)} (threshold: ${vifThreshold}). `;
+        text += `Standard errors are inflated by ${inflationFactor}x. `;
+        text += `The coefficient for ${worst.name} is UNRELIABLE -- it could shift substantially depending on small data changes.${signNote} `;
+        text += `Solution: drop one of the correlated predictors (see "What To Do" below).`;
+
+        if (highVIF.length > 1) {
+          text += ` Other affected variables: ${highVIF.filter(v => v.name !== worst.name).map(v => v.name + ' (VIF=' + v.vif.toFixed(1) + ')').join(', ')}.`;
+        }
+
+        textEl.textContent = text;
+      } else {
+        // GOOD state - green background
+        panel.className = 'rounded-lg shadow-sm p-5 bg-green-50 border-2 border-green-300';
+        title.className = 'text-base font-bold mb-2 text-green-800';
+        title.textContent = 'No Multicollinearity Concern';
+        textEl.className = 'text-base leading-relaxed text-green-800';
+
+        const maxVIF = vifs.reduce((a, b) => a.vif > b.vif ? a : b);
+        let text = `Good news: All VIFs are below the threshold of ${vifThreshold}. `;
+        text += `The highest VIF is ${maxVIF.name} = ${maxVIF.vif.toFixed(1)}. `;
+        text += `Coefficients are stable across all three models. Multicollinearity is not a concern at this correlation level.`;
+        textEl.textContent = text;
+      }
+    }
+
+    // Event listeners
+    document.getElementById('corrSlider').addEventListener('input', runAllModels);
+
+    document.querySelectorAll('.vif-thresh').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.vif-thresh').forEach(b => {
+          b.classList.remove('border-yellow-400', 'bg-yellow-50');
+          b.classList.add('border-gray-200');
+        });
+        btn.classList.remove('border-gray-200');
+        btn.classList.add('border-yellow-400', 'bg-yellow-50');
+        vifThreshold = parseInt(btn.dataset.val);
+        runAllModels();
+      });
+    });
+
+    // Initial run
+    runAllModels();
+  </script>
+</body>
+</html>

@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Omitted Variable Bias Explorer | BDDM Session 3</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ols.js"></script>
+  <style>
+    .ota-card-positive {
+      background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+      border: 2px solid #22c55e;
+    }
+    .ota-card-negative {
+      background: linear-gradient(135deg, #fef2f2 0%, #fecaca 100%);
+      border: 2px solid #ef4444;
+    }
+    .ota-card-neutral {
+      background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+      border: 2px solid #d1d5db;
+    }
+    .scenario-btn {
+      transition: all 0.2s ease;
+    }
+    .scenario-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    #dynamicExplanation {
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+    .coef-table-wrapper {
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .coef-table-wrapper::-webkit-scrollbar {
+      width: 6px;
+    }
+    .coef-table-wrapper::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <!-- Navigation -->
+  <nav class="bg-white shadow-sm border-b border-gray-200">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="font-bold text-gray-800">Session 3 Tools</span>
+        <div class="flex flex-wrap gap-2 text-sm">
+          <a href="index.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Home</a>
+          <a href="confounding-reveal.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Confounding</a>
+          <a href="ovb-explorer.html" class="px-3 py-1 rounded-full bg-orange-600 text-white font-medium">OVB Explorer</a>
+          <a href="multicollinearity.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Multicollinearity</a>
+          <a href="adjusted-r2.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Adjusted R&sup2;</a>
+          <a href="ceteris-paribus.html" class="px-3 py-1 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700 transition">Ceteris Paribus</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto p-4">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-sm p-4 mb-4">
+      <h1 class="text-2xl font-bold text-gray-800 mb-1">Omitted Variable Bias Explorer</h1>
+      <p class="text-gray-600">Toggle control variables on and off. Watch the OTA coefficient flip from positive to negative as you add season controls.</p>
+    </div>
+
+    <!-- Activity Instructions -->
+    <div class="bg-blue-50 border-2 border-blue-300 rounded-lg shadow-sm p-5 mb-4">
+      <h2 class="text-lg font-bold text-blue-800 mb-3 flex items-center gap-2">
+        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        Activity: Discover Omitted Variable Bias
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2 text-sm text-blue-900">
+        <div class="flex gap-3">
+          <span class="flex-shrink-0 w-7 h-7 rounded-full bg-blue-200 text-blue-800 font-bold flex items-center justify-center text-sm">1</span>
+          <p><strong>Look at the OTA coefficient</strong> on the right. It should be <strong>POSITIVE (~+2)</strong>. This means OTA appears to INCREASE ADR.</p>
+        </div>
+        <div class="flex gap-3">
+          <span class="flex-shrink-0 w-7 h-7 rounded-full bg-blue-200 text-blue-800 font-bold flex items-center justify-center text-sm">2</span>
+          <p><strong>Check the "Season dummies" checkbox</strong> on the left panel.</p>
+        </div>
+        <div class="flex gap-3">
+          <span class="flex-shrink-0 w-7 h-7 rounded-full bg-blue-200 text-blue-800 font-bold flex items-center justify-center text-sm">3</span>
+          <p><strong>Watch the OTA coefficient.</strong> Did it change sign? What happened?</p>
+        </div>
+        <div class="flex gap-3">
+          <span class="flex-shrink-0 w-7 h-7 rounded-full bg-blue-200 text-blue-800 font-bold flex items-center justify-center text-sm">4</span>
+          <p><strong>Try the quick scenario buttons</strong> to see different model configurations.</p>
+        </div>
+        <div class="flex gap-3 md:col-span-2">
+          <span class="flex-shrink-0 w-7 h-7 rounded-full bg-blue-200 text-blue-800 font-bold flex items-center justify-center text-sm">5</span>
+          <p><strong>Read the interpretation panel</strong> (bottom right) -- it explains what is happening at each step.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- LEFT: Controls -->
+      <div class="lg:col-span-3 space-y-3">
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-3">Predictor Toggles</h3>
+
+          <!-- Channel (OTA always on) -->
+          <div class="mb-3">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Channel</p>
+            <label class="flex items-center gap-2 opacity-50">
+              <input type="checkbox" checked disabled class="rounded text-orange-600">
+              <span class="text-sm">is_OTA (always included)</span>
+            </label>
+          </div>
+
+          <!-- Season -->
+          <div class="mb-3">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Season</p>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="season">
+              <span class="text-sm">Season dummies (Peak, Shoulder)</span>
+            </label>
+          </div>
+
+          <!-- Room type -->
+          <div class="mb-3">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Room Type</p>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="room_type">
+              <span class="text-sm">Room type dummies</span>
+            </label>
+          </div>
+
+          <!-- Lead time -->
+          <div class="mb-3">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Numeric</p>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="lead_time">
+              <span class="text-sm">lead_time</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="nights">
+              <span class="text-sm">nights</span>
+            </label>
+          </div>
+
+          <!-- Meal plan -->
+          <div class="mb-3">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Meal Plan</p>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="meal_plan">
+              <span class="text-sm">Meal plan dummies</span>
+            </label>
+          </div>
+
+          <!-- Other -->
+          <div class="mb-3">
+            <p class="text-xs font-medium text-gray-500 uppercase mb-1">Other</p>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="is_repeat_guest">
+              <span class="text-sm">is_repeat_guest</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="review_score">
+              <span class="text-sm">review_score <span class="text-xs text-gray-400">(drops cancelled)</span></span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="special_requests">
+              <span class="text-sm">special_requests</span>
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer mt-1">
+              <input type="checkbox" class="predictor-toggle rounded text-orange-600" data-group="children">
+              <span class="text-sm">children</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Quick Scenarios -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Quick Scenarios</h3>
+          <div class="grid grid-cols-1 gap-2">
+            <button onclick="setScenario('channel')" class="scenario-btn text-sm bg-red-50 hover:bg-red-100 text-red-800 py-2.5 px-3 rounded-lg border border-red-200 text-left font-medium">
+              <span class="block font-bold">Channel Only</span>
+              <span class="block text-xs text-red-600 mt-0.5">Biased -- start here</span>
+            </button>
+            <button onclick="setScenario('add_season')" class="scenario-btn text-sm bg-amber-50 hover:bg-amber-100 text-amber-800 py-2.5 px-3 rounded-lg border border-amber-200 text-left font-medium">
+              <span class="block font-bold">+ Season</span>
+              <span class="block text-xs text-amber-600 mt-0.5">The reveal! Watch the coefficient flip</span>
+            </button>
+            <button onclick="setScenario('full')" class="scenario-btn text-sm bg-green-50 hover:bg-green-100 text-green-800 py-2.5 px-3 rounded-lg border border-green-200 text-left font-medium">
+              <span class="block font-bold">Full Model</span>
+              <span class="block text-xs text-green-600 mt-0.5">All important controls -- best estimate</span>
+            </button>
+            <button onclick="setScenario('kitchen')" class="scenario-btn text-sm bg-purple-50 hover:bg-purple-100 text-purple-800 py-2.5 px-3 rounded-lg border border-purple-200 text-left font-medium">
+              <span class="block font-bold">Kitchen Sink</span>
+              <span class="block text-xs text-purple-600 mt-0.5">Everything including noise variables</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Data info -->
+        <div class="bg-gray-50 rounded-lg shadow-sm p-3 text-xs text-gray-500">
+          <p id="dataInfo">n = 300 bookings</p>
+        </div>
+      </div>
+
+      <!-- CENTER: Charts -->
+      <div class="lg:col-span-5 space-y-4">
+        <!-- Coefficient chart -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Coefficients with 95% CI</h3>
+          <div style="min-height: 300px;" id="coefChartContainer">
+            <canvas id="coefChart"></canvas>
+          </div>
+        </div>
+        <!-- Strip plot -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">ADR by Channel</h3>
+          <div style="height: 250px;">
+            <canvas id="stripChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Results -->
+      <div class="lg:col-span-4 space-y-4">
+        <!-- OTA Coefficient Highlight - LARGE CARD -->
+        <div class="rounded-xl shadow-md p-5 text-center ota-card-neutral" id="otaCard">
+          <p class="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-2">OTA Coefficient on ADR</p>
+          <p class="text-5xl font-extrabold tracking-tight" id="otaCoef">&mdash;</p>
+          <p class="text-lg font-semibold mt-2" id="otaDirection">&nbsp;</p>
+          <div class="mt-2 flex items-center justify-center gap-3">
+            <span class="text-sm text-gray-500" id="otaPval"></span>
+            <span class="text-sm font-mono" id="otaSig"></span>
+          </div>
+        </div>
+
+        <!-- Dynamic "What's happening?" Explanation -->
+        <div class="rounded-xl shadow-md p-5 border-2" id="dynamicExplanation" style="border-color: #f59e0b; background-color: #fffbeb;">
+          <h3 class="text-base font-bold mb-2 flex items-center gap-2" id="explanationTitle" style="color: #92400e;">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            What's happening?
+          </h3>
+          <p class="text-sm leading-relaxed" id="explanationText" style="color: #78350f;">Select predictors to run a regression model.</p>
+        </div>
+
+        <!-- Model Stats -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Model Statistics</h3>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <div class="bg-gray-50 p-2 rounded"><span class="text-gray-500">R&sup2;</span><br><strong id="statR2">&mdash;</strong></div>
+            <div class="bg-gray-50 p-2 rounded"><span class="text-gray-500">Adj R&sup2;</span><br><strong id="statAdjR2">&mdash;</strong></div>
+            <div class="bg-gray-50 p-2 rounded"><span class="text-gray-500">F-stat</span><br><strong id="statF">&mdash;</strong></div>
+            <div class="bg-gray-50 p-2 rounded"><span class="text-gray-500">n / p</span><br><strong id="statNP">&mdash;</strong></div>
+          </div>
+        </div>
+
+        <!-- Coefficient Table (scrollable) -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-2">Coefficient Table</h3>
+          <div class="coef-table-wrapper overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="sticky top-0">
+                <tr class="bg-gray-50 text-gray-500">
+                  <th class="p-1.5 text-left">Variable</th>
+                  <th class="p-1.5 text-right">Coeff</th>
+                  <th class="p-1.5 text-right">SE</th>
+                  <th class="p-1.5 text-right">t</th>
+                  <th class="p-1.5 text-right">p</th>
+                  <th class="p-1.5 text-center">Sig</th>
+                </tr>
+              </thead>
+              <tbody id="coefTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Interpretation -->
+        <div class="rounded-xl shadow-md p-5 border-2 border-orange-300 bg-orange-50" id="interpBox">
+          <h3 class="text-base font-bold text-orange-800 mb-2">Interpretation</h3>
+          <p class="text-sm leading-relaxed text-orange-800" id="interpText">Select predictors to run a regression model.</p>
+        </div>
+
+        <!-- Key Terms Reference -->
+        <div class="bg-white rounded-lg shadow-sm p-4">
+          <h3 class="text-sm font-semibold text-gray-700 mb-3">Key Terms</h3>
+          <div class="text-sm text-gray-600 space-y-3">
+            <div>
+              <p class="font-semibold text-gray-800">Omitted Variable Bias (OVB)</p>
+              <p>When a relevant variable is left out of a regression, its effect gets absorbed into the included variables, biasing their coefficients. The bias direction depends on the correlation between the omitted variable and both the outcome and the included predictor.</p>
+            </div>
+            <div>
+              <p class="font-semibold text-gray-800">Ceteris Paribus</p>
+              <p>"All else being equal." Each regression coefficient shows the effect of one variable while holding all other included variables constant. This is the core logic of multiple regression.</p>
+            </div>
+            <div>
+              <p class="font-semibold text-gray-800">Confounding</p>
+              <p>A confounding variable is related to both the predictor of interest and the outcome. Here, season confounds the channel-ADR relationship because (a) OTA bookings are disproportionately in Peak season, and (b) Peak season has higher ADR.</p>
+            </div>
+            <div>
+              <p class="font-semibold text-gray-800">Dummy Variable Baseline</p>
+              <p>One category is omitted as the reference group. Here: Direct (channel), Low (season), Standard (room), RO (meal). All dummy coefficients are interpreted relative to these baselines.</p>
+            </div>
+            <div>
+              <p class="font-semibold text-gray-800">Statistical Significance</p>
+              <p>A coefficient is statistically significant if its p-value is below a threshold (commonly 0.05). Stars indicate significance: *** p &lt; 0.001, ** p &lt; 0.01, * p &lt; 0.05, . p &lt; 0.1.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let coefChart = null;
+    let stripChart = null;
+
+    // Predictor specifications
+    const predictorGroups = {
+      season: { name: 'Season', type: 'dummy_set', field: 'season', baseline: 'Low' },
+      room_type: { name: 'Room', type: 'dummy_set', field: 'room_type', baseline: 'Standard' },
+      meal_plan: { name: 'Meal', type: 'dummy_set', field: 'meal_plan', baseline: 'RO' },
+      lead_time: { name: 'lead_time', type: 'numeric', field: 'lead_time' },
+      nights: { name: 'nights', type: 'numeric', field: 'nights' },
+      is_repeat_guest: { name: 'is_repeat_guest', type: 'binary', field: 'is_repeat_guest' },
+      review_score: { name: 'review_score', type: 'numeric', field: 'review_score' },
+      special_requests: { name: 'special_requests', type: 'numeric', field: 'special_requests' },
+      children: { name: 'children', type: 'numeric', field: 'children' }
+    };
+
+    function getActiveGroups() {
+      const groups = [];
+      document.querySelectorAll('.predictor-toggle').forEach(el => {
+        if (el.checked) groups.push(el.dataset.group);
+      });
+      return groups;
+    }
+
+    function runModel() {
+      const activeGroups = getActiveGroups();
+      const useReviewScore = activeGroups.includes('review_score');
+
+      // Filter data
+      let data = useReviewScore ? HOTEL_DATA.filter(d => d.review_score !== null) : HOTEL_DATA;
+
+      // Build specs: always include is_OTA
+      const specs = [{ name: 'is_OTA', type: 'binary', field: '_is_ota' }];
+      // Add active predictor groups
+      activeGroups.forEach(g => {
+        if (predictorGroups[g]) specs.push(predictorGroups[g]);
+      });
+
+      // Add computed is_OTA field
+      data = data.map(d => ({ ...d, _is_ota: d.booking_channel === 'OTA' ? 1 : 0 }));
+
+      const y = data.map(d => d.ADR);
+      const { X, varNames } = buildDesignMatrix(data, specs);
+      const result = olsRegression(y, X, varNames);
+
+      if (!result) {
+        document.getElementById('interpText').textContent = 'Model could not be computed (singular matrix). Try different predictors.';
+        document.getElementById('explanationText').textContent = 'Model could not be computed. Try a different combination of predictors.';
+        return;
+      }
+
+      // Update data info
+      document.getElementById('dataInfo').textContent = `n = ${result.n} bookings, p = ${result.p - 1} predictors` +
+        (useReviewScore ? ' (non-cancelled only)' : '');
+
+      // OTA highlight - large card
+      const otaIdx = result.varNames.indexOf('is_OTA');
+      const otaCoef = result.coefficients[otaIdx];
+      const otaP = result.pValues[otaIdx];
+      const otaSE = result.se[otaIdx];
+      const otaCard = document.getElementById('otaCard');
+      const otaCoefEl = document.getElementById('otaCoef');
+      const otaDirEl = document.getElementById('otaDirection');
+
+      // Format coefficient display
+      const sign = otaCoef >= 0 ? '+' : '\u2212';
+      const absVal = Math.abs(otaCoef).toFixed(2);
+      otaCoefEl.textContent = sign + '\u20AC' + absVal;
+
+      if (otaCoef >= 0) {
+        otaCard.className = 'rounded-xl shadow-md p-5 text-center ota-card-positive';
+        otaCoefEl.className = 'text-5xl font-extrabold tracking-tight text-green-700';
+        otaDirEl.textContent = 'OTA appears to INCREASE ADR';
+        otaDirEl.className = 'text-lg font-semibold mt-2 text-green-600';
+      } else {
+        otaCard.className = 'rounded-xl shadow-md p-5 text-center ota-card-negative';
+        otaCoefEl.className = 'text-5xl font-extrabold tracking-tight text-red-700';
+        otaDirEl.textContent = 'OTA actually DECREASES ADR';
+        otaDirEl.className = 'text-lg font-semibold mt-2 text-red-600';
+      }
+
+      const sigText = sigStars(otaP);
+      document.getElementById('otaPval').textContent = 'p = ' + formatP(otaP);
+      document.getElementById('otaSig').textContent = sigText ? ('(' + sigText + ' significant)') : '(not significant)';
+
+      // Model stats
+      document.getElementById('statR2').textContent = (result.R2 * 100).toFixed(1) + '%';
+      document.getElementById('statAdjR2').textContent = (result.adjR2 * 100).toFixed(1) + '%';
+      document.getElementById('statF').textContent = result.Fstat.toFixed(1) + ' (p ' + formatP(result.Fpval) + ')';
+      document.getElementById('statNP').textContent = result.n + ' / ' + (result.p - 1);
+
+      // Coefficient table
+      let html = '';
+      for (let i = 0; i < result.varNames.length; i++) {
+        const isOTA = result.varNames[i] === 'is_OTA';
+        const cls = isOTA ? 'bg-orange-50 font-medium' : '';
+        html += `<tr class="${cls} border-t">
+          <td class="p-1.5">${result.varNames[i]}</td>
+          <td class="p-1.5 text-right font-mono">${result.coefficients[i].toFixed(2)}</td>
+          <td class="p-1.5 text-right font-mono">${result.se[i].toFixed(2)}</td>
+          <td class="p-1.5 text-right font-mono">${result.tStats[i].toFixed(2)}</td>
+          <td class="p-1.5 text-right font-mono">${formatP(result.pValues[i])}</td>
+          <td class="p-1.5 text-center">${sigStars(result.pValues[i])}</td>
+        </tr>`;
+      }
+      document.getElementById('coefTable').innerHTML = html;
+
+      // Coefficient chart (skip intercept)
+      updateCoefChart(result);
+
+      // Strip chart
+      updateStripChart(data, activeGroups.includes('season'));
+
+      // Interpretation
+      updateInterpretation(result, activeGroups, otaCoef, otaP);
+
+      // Dynamic explanation
+      updateDynamicExplanation(activeGroups, otaCoef, otaP);
+    }
+
+    function updateCoefChart(result) {
+      const labels = result.varNames.slice(1);
+      const coefs = result.coefficients.slice(1);
+      const ses = result.se.slice(1);
+      const colors = labels.map(l => l === 'is_OTA' ? 'rgba(234, 88, 12, 0.8)' : 'rgba(107, 114, 128, 0.6)');
+      const borderColors = labels.map(l => l === 'is_OTA' ? 'rgba(234, 88, 12, 1)' : 'rgba(107, 114, 128, 1)');
+
+      // Calculate height based on number of bars
+      const minHeight = 200;
+      const barHeight = 28;
+      const chartHeight = Math.max(minHeight, labels.length * barHeight + 60);
+      document.getElementById('coefChartContainer').style.height = chartHeight + 'px';
+
+      const ctx = document.getElementById('coefChart').getContext('2d');
+      if (coefChart) coefChart.destroy();
+      coefChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            data: coefs,
+            backgroundColor: colors,
+            borderColor: borderColors,
+            borderWidth: 1,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: ctx => {
+                  const i = ctx.dataIndex;
+                  const ci = 1.96 * ses[i];
+                  return `${coefs[i].toFixed(2)} [${(coefs[i] - ci).toFixed(2)}, ${(coefs[i] + ci).toFixed(2)}]`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              title: { display: true, text: 'Coefficient' },
+              grid: { color: ctx => ctx.tick.value === 0 ? '#000' : '#e5e7eb' }
+            },
+            y: { ticks: { font: { size: 11 } } }
+          }
+        },
+        plugins: [{
+          id: 'errorBars',
+          afterDraw(chart) {
+            const { ctx, scales: { x, y } } = chart;
+            ctx.save();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1.5;
+            labels.forEach((_, i) => {
+              const ci = 1.96 * ses[i];
+              const low = x.getPixelForValue(coefs[i] - ci);
+              const high = x.getPixelForValue(coefs[i] + ci);
+              const yPos = y.getPixelForValue(i);
+              ctx.beginPath();
+              ctx.moveTo(low, yPos);
+              ctx.lineTo(high, yPos);
+              ctx.stroke();
+              // Whiskers
+              ctx.beginPath();
+              ctx.moveTo(low, yPos - 4);
+              ctx.lineTo(low, yPos + 4);
+              ctx.stroke();
+              ctx.beginPath();
+              ctx.moveTo(high, yPos - 4);
+              ctx.lineTo(high, yPos + 4);
+              ctx.stroke();
+            });
+            ctx.restore();
+          }
+        }]
+      });
+    }
+
+    function updateStripChart(data, showSeasonColors) {
+      const seasonColorMap = { Peak: 'rgba(239,68,68,0.5)', Shoulder: 'rgba(245,158,11,0.5)', Low: 'rgba(59,130,246,0.5)' };
+
+      // Create jittered data for Direct vs OTA
+      const directData = data.filter(d => d.booking_channel === 'Direct');
+      const otaData = data.filter(d => d.booking_channel === 'OTA');
+
+      const makePoints = (rows, baseX) => rows.map(d => ({
+        x: baseX + (Math.random() - 0.5) * 0.6,
+        y: d.ADR,
+        season: d.season
+      }));
+
+      const directPts = makePoints(directData, 0);
+      const otaPts = makePoints(otaData, 1);
+
+      const ctx = document.getElementById('stripChart').getContext('2d');
+      if (stripChart) stripChart.destroy();
+
+      if (showSeasonColors) {
+        // Separate datasets by season
+        const datasets = ['Peak', 'Shoulder', 'Low'].map(s => ({
+          label: s,
+          data: [...directPts.filter(p => p.season === s), ...otaPts.filter(p => p.season === s)],
+          backgroundColor: seasonColorMap[s],
+          pointRadius: 4,
+          showLine: false
+        }));
+        stripChart = new Chart(ctx, {
+          type: 'scatter',
+          data: { datasets },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'top', labels: { usePointStyle: true, font: { size: 11 } } } },
+            scales: {
+              x: { min: -0.5, max: 1.5, ticks: { callback: v => v === 0 ? 'Direct' : v === 1 ? 'OTA' : '' } },
+              y: { title: { display: true, text: 'ADR (\u20AC)' } }
+            }
+          }
+        });
+      } else {
+        stripChart = new Chart(ctx, {
+          type: 'scatter',
+          data: {
+            datasets: [{
+              label: 'Bookings',
+              data: [...directPts, ...otaPts],
+              backgroundColor: 'rgba(107, 114, 128, 0.4)',
+              pointRadius: 4,
+              showLine: false
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { min: -0.5, max: 1.5, ticks: { callback: v => v === 0 ? 'Direct' : v === 1 ? 'OTA' : '' } },
+              y: { title: { display: true, text: 'ADR (\u20AC)' } }
+            }
+          }
+        });
+      }
+    }
+
+    function updateInterpretation(result, activeGroups, otaCoef, otaP) {
+      const hasSeason = activeGroups.includes('season');
+      const hasRoom = activeGroups.includes('room_type');
+      const nControls = activeGroups.length;
+      let text = '';
+
+      if (nControls === 0) {
+        if (otaCoef > 0) {
+          text = `Without any controls, OTA appears to increase ADR by \u20AC${otaCoef.toFixed(2)} (p=${formatP(otaP)}). But this is MISLEADING! OTA bookings are concentrated in Peak season. The positive coefficient is capturing season's effect, not the true channel effect. This is Omitted Variable Bias.`;
+        } else {
+          text = `Even without controls, the OTA coefficient is negative (\u20AC${otaCoef.toFixed(2)}). Try adding and removing season to see how the coefficient changes.`;
+        }
+      } else if (hasSeason && nControls <= 2) {
+        text = `After controlling for season, the OTA coefficient flipped to \u20AC${otaCoef.toFixed(2)} (p=${formatP(otaP)}). This means: holding season constant, OTA guests pay \u20AC${Math.abs(otaCoef).toFixed(2)} ${otaCoef < 0 ? 'LESS' : 'MORE'} than Direct bookers. The confounding effect of season has been removed. This is why multiple regression matters: it isolates each variable's effect.`;
+      } else if (nControls >= 5) {
+        text = `With ${nControls} predictor groups, R\u00B2 = ${(result.R2*100).toFixed(1)}%. The OTA coefficient is \u20AC${otaCoef.toFixed(2)} (p=${formatP(otaP)}). Interpretation: holding ALL other variables constant (room type, season, meal plan, etc.), an OTA booking is associated with \u20AC${Math.abs(otaCoef).toFixed(2)} ${otaCoef < 0 ? 'lower' : 'higher'} ADR compared to a Direct booking. This is the ceteris paribus interpretation.`;
+      } else {
+        text = `With ${nControls} control group(s), the OTA coefficient is \u20AC${otaCoef.toFixed(2)} (p=${formatP(otaP)}). Try toggling more variables to see how the coefficient stabilizes as you add relevant controls.`;
+      }
+
+      document.getElementById('interpText').textContent = text;
+    }
+
+    function updateDynamicExplanation(activeGroups, otaCoef, otaP) {
+      const hasSeason = activeGroups.includes('season');
+      const nControls = activeGroups.length;
+      const box = document.getElementById('dynamicExplanation');
+      const title = document.getElementById('explanationTitle');
+      const text = document.getElementById('explanationText');
+
+      if (nControls === 0) {
+        // No controls -- warning state
+        box.style.borderColor = '#dc2626';
+        box.style.backgroundColor = '#fef2f2';
+        title.style.color = '#991b1b';
+        title.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg> WARNING: Biased estimate!';
+        text.style.color = '#991b1b';
+        text.textContent = 'Without season controls, the OTA coefficient captures a MIX of the true channel effect AND the season composition effect. OTA bookings are ~55% Peak season, but Direct bookings are only ~30% Peak. Because Peak season has much higher ADR, OTA\'s coefficient is biased upward -- it looks like OTA increases price, but really it is just picking up the season effect.';
+      } else if (hasSeason && nControls <= 2) {
+        // Season added -- the reveal
+        box.style.borderColor = '#16a34a';
+        box.style.backgroundColor = '#f0fdf4';
+        title.style.color = '#166534';
+        title.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Bias removed!';
+        text.style.color = '#166534';
+        text.textContent = `Adding season controls isolates the true channel effect. Now we are comparing OTA vs Direct WITHIN the same season. The result: OTA guests pay ~\u20AC${Math.abs(otaCoef).toFixed(2)} ${otaCoef < 0 ? 'less' : 'more'} than Direct guests. The bias from season composition has been removed. This is the power of "ceteris paribus" -- holding confounders constant reveals the real relationship.`;
+      } else if (nControls >= 5) {
+        // Full model
+        box.style.borderColor = '#2563eb';
+        box.style.backgroundColor = '#eff6ff';
+        title.style.color = '#1e40af';
+        title.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Best estimate (full model)';
+        text.style.color = '#1e40af';
+        text.textContent = `With all relevant controls included, this is the best estimate of the true OTA effect: ceteris paribus (all else equal), OTA reduces ADR by \u20AC${Math.abs(otaCoef).toFixed(2)}. The coefficient is stable because the major confounders (season, room type, meal plan) are all accounted for.`;
+      } else {
+        // Partial controls
+        box.style.borderColor = '#f59e0b';
+        box.style.backgroundColor = '#fffbeb';
+        title.style.color = '#92400e';
+        title.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Partial controls';
+        text.style.color = '#92400e';
+        text.textContent = `You have ${nControls} control group(s) active. The OTA coefficient is \u20AC${otaCoef.toFixed(2)}. ${!hasSeason ? 'Try adding season dummies -- that is the key confounder in this dataset.' : 'Try adding more controls (room type, meal plan) to see if the estimate stabilizes further.'}`;
+      }
+    }
+
+    // Quick scenarios
+    function setScenario(name) {
+      const toggles = document.querySelectorAll('.predictor-toggle');
+      toggles.forEach(t => t.checked = false);
+
+      if (name === 'channel') {
+        // nothing extra
+      } else if (name === 'add_season') {
+        document.querySelector('[data-group="season"]').checked = true;
+      } else if (name === 'full') {
+        ['season', 'room_type', 'lead_time', 'nights', 'meal_plan', 'is_repeat_guest'].forEach(g => {
+          const el = document.querySelector(`[data-group="${g}"]`);
+          if (el) el.checked = true;
+        });
+      } else if (name === 'kitchen') {
+        toggles.forEach(t => t.checked = true);
+      }
+      runModel();
+    }
+
+    // Listen for toggle changes
+    document.querySelectorAll('.predictor-toggle').forEach(el => {
+      el.addEventListener('change', runModel);
+    });
+
+    // Initial run
+    runModel();
+  </script>
+</body>
+</html>
